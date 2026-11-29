@@ -1,24 +1,31 @@
-import type React from 'react'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Plus, Terminal as TerminalIcon, Trash2 } from 'lucide-react'
-import { api, useAppStore } from '../../kernel'
+import type React from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Plus, Terminal as TerminalIcon, Trash2 } from "lucide-react";
+import { api, useAppStore } from "../../kernel";
 
 interface TermTab {
-  id: string
-  title: string
-  buffer: string
+  id: string;
+  title: string;
+  buffer: string;
 }
 
 /** Bottom panel kiểu Codex: PTY thật qua native core, tab + phím tắt Ctrl+J. */
-export function TerminalPanel({ onClose }: { onClose: () => void }): React.JSX.Element {
-  const activeProjectId = useAppStore((state) => state.activeProjectId)
-  const toast = useAppStore((state) => state.toast)
-  const [tabs, setTabs] = useState<TermTab[]>([])
-  const [active, setActive] = useState<string | null>(null)
-  const [draft, setDraft] = useState('')
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const activeRef = useRef<string | null>(null)
-  activeRef.current = active
+export function TerminalPanel({
+  onClose,
+}: {
+  onClose: () => void;
+}): React.JSX.Element {
+  const activeProjectId = useAppStore((state) => state.activeProjectId);
+  const toast = useAppStore((state) => state.toast);
+  const [tabs, setTabs] = useState<TermTab[]>([]);
+  const [active, setActive] = useState<string | null>(null);
+  const [draft, setDraft] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const activeRef = useRef<string | null>(null);
+  activeRef.current = active;
+  // Gộp output PTY theo frame: tránh setState + nối chuỗi 200KB mỗi chunk.
+  const pendingRef = useRef<Map<string, string>>(new Map());
+  const flushFrameRef = useRef<number | null>(null);
 
   const createTerminal = useCallback(async (): Promise<void> => {
     try {
@@ -26,59 +33,87 @@ export function TerminalPanel({ onClose }: { onClose: () => void }): React.JSX.E
         ...(activeProjectId ? { projectId: activeProjectId } : {}),
         cols: 100,
         rows: 24,
-      })
-      setTabs((current) => [...current, { id: info.id, title: info.title || 'shell', buffer: '' }])
-      setActive(info.id)
+      });
+      setTabs((current) => [
+        ...current,
+        { id: info.id, title: info.title || "shell", buffer: "" },
+      ]);
+      setActive(info.id);
     } catch (error) {
-      toast({ level: 'error', title: 'Không mở được terminal', body: (error as Error).message })
+      toast({
+        level: "error",
+        title: "Không mở được terminal",
+        body: (error as Error).message,
+      });
     }
-  }, [activeProjectId, toast])
+  }, [activeProjectId, toast]);
 
   useEffect(() => {
-    if (!tabs.length) void createTerminal()
+    if (!tabs.length) void createTerminal();
     // Chỉ chạy một lần khi panel mở.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, []);
 
   useEffect(() => {
+    const flush = (): void => {
+      flushFrameRef.current = null;
+      const pending = pendingRef.current;
+      if (pending.size === 0) return;
+      pendingRef.current = new Map();
+      setTabs((current) =>
+        current.map((tab) => {
+          const chunk = pending.get(tab.id);
+          return chunk ? { ...tab, buffer: (tab.buffer + chunk).slice(-200_000) } : tab;
+        }),
+      );
+    };
+    const schedule = (): void => {
+      if (flushFrameRef.current !== null) return;
+      flushFrameRef.current = requestAnimationFrame(flush);
+    };
     const off = window.nexus.onEvent((envelope) => {
       // Envelope chứa {id, seq, ts, event} — payload nằm ở event, không phải top-level.
-      const event = envelope.event
-      if (event.type === 'terminal.output' && event.payload.terminalId) {
-        const { terminalId, data = '' } = event.payload
-        setTabs((current) =>
-          current.map((tab) =>
-            tab.id === terminalId ? { ...tab, buffer: (tab.buffer + data).slice(-200_000) } : tab,
-          ),
-        )
+      const event = envelope.event;
+      if (event.type === "terminal.output" && event.payload.terminalId) {
+        const { terminalId, data = "" } = event.payload;
+        if (data) {
+          pendingRef.current.set(
+            terminalId,
+            (pendingRef.current.get(terminalId) ?? "") + data,
+          );
+          schedule();
+        }
       }
-      if (event.type === 'terminal.exit' && event.payload.terminalId) {
-        const closed = event.payload.terminalId
-        setTabs((current) => current.filter((tab) => tab.id !== closed))
-        setActive((current) => (current === closed ? null : current))
+      if (event.type === "terminal.exit" && event.payload.terminalId) {
+        const closed = event.payload.terminalId;
+        setTabs((current) => current.filter((tab) => tab.id !== closed));
+        setActive((current) => (current === closed ? null : current));
       }
-    })
-    return () => off()
-  }, [])
+    });
+    return () => {
+      off();
+      if (flushFrameRef.current !== null) cancelAnimationFrame(flushFrameRef.current);
+    };
+  }, []);
 
   useEffect(() => {
-    const node = scrollRef.current
-    if (node) node.scrollTop = node.scrollHeight
-  }, [tabs, active])
+    const node = scrollRef.current;
+    if (node) node.scrollTop = node.scrollHeight;
+  }, [tabs, active]);
 
   const close = async (id: string): Promise<void> => {
-    await api.terminal.dispose(id).catch(() => undefined)
-    setTabs((current) => current.filter((tab) => tab.id !== id))
-    setActive((current) => (current === id ? null : current))
-  }
+    await api.terminal.dispose(id).catch(() => undefined);
+    setTabs((current) => current.filter((tab) => tab.id !== id));
+    setActive((current) => (current === id ? null : current));
+  };
 
   const submit = async (): Promise<void> => {
-    if (!active || !draft.trim()) return
-    await api.terminal.write(active, `${draft}\r`)
-    setDraft('')
-  }
+    if (!active || !draft.trim()) return;
+    await api.terminal.write(active, `${draft}\r`);
+    setDraft("");
+  };
 
-  const current = tabs.find((tab) => tab.id === active) ?? tabs[0] ?? null
+  const current = tabs.find((tab) => tab.id === active) ?? tabs[0] ?? null;
 
   return (
     <section className="flex h-[240px] shrink-0 flex-col border-t border-[var(--border)]">
@@ -92,8 +127,8 @@ export function TerminalPanel({ onClose }: { onClose: () => void }): React.JSX.E
               onClick={() => setActive(tab.id)}
               className={`flex h-6 shrink-0 items-center gap-1.5 rounded-full px-2.5 text-[12.5px] transition-colors ${
                 tab.id === current?.id
-                  ? 'bg-[var(--bg-active)] text-[var(--text)]'
-                  : 'text-[var(--text-faint)] hover:bg-[var(--bg-hover)] hover:text-[var(--text)]'
+                  ? "bg-[var(--bg-active)] text-[var(--text)]"
+                  : "text-[var(--text-faint)] hover:bg-[var(--bg-hover)] hover:text-[var(--text)]"
               }`}
             >
               {tab.title}
@@ -101,8 +136,8 @@ export function TerminalPanel({ onClose }: { onClose: () => void }): React.JSX.E
                 size={11}
                 className="opacity-60 hover:opacity-100"
                 onClick={(event) => {
-                  event.stopPropagation()
-                  void close(tab.id)
+                  event.stopPropagation();
+                  void close(tab.id);
                 }}
               />
             </button>
@@ -129,17 +164,19 @@ export function TerminalPanel({ onClose }: { onClose: () => void }): React.JSX.E
         ref={scrollRef}
         className="min-h-0 flex-1 overflow-auto bg-[var(--bg-inset)] px-3 py-2 font-mono text-[12px] leading-[1.5] whitespace-pre-wrap text-[var(--text)]"
       >
-        {current?.buffer || ''}
+        {current?.buffer || ""}
       </div>
       <div className="flex shrink-0 items-center gap-2 border-t border-[var(--border-subtle)] px-3 py-1.5">
-        <span className="shrink-0 font-mono text-[12px] text-[var(--text-faint)]">$</span>
+        <span className="shrink-0 font-mono text-[12px] text-[var(--text-faint)]">
+          $
+        </span>
         <input
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault()
-              void submit()
+            if (event.key === "Enter") {
+              event.preventDefault();
+              void submit();
             }
           }}
           aria-label="Terminal input"
@@ -148,5 +185,5 @@ export function TerminalPanel({ onClose }: { onClose: () => void }): React.JSX.E
         />
       </div>
     </section>
-  )
+  );
 }

@@ -3,7 +3,18 @@
    Runtime.evaluate + getComputedStyle) ngày 16/11: captures/codex-vars-light.json,
    captures/codex-vars-dark.json và các DOM probe. */
 
-@import 'tailwindcss';
+@import "tailwindcss";
+
+/* Inter variable (bundle sẵn tại src/renderer/src/assets/fonts) — font UI chính.
+   Trước đây stack gọi "Caladea" (serif, hầu như không máy nào cài) nên UI rơi
+   về fallback tuỳ máy, nhìn thiếu nhất quán. */
+@font-face {
+  font-family: "Inter";
+  src: url("../assets/fonts/inter-var.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
 
 @layer base {
   :root {
@@ -41,14 +52,29 @@
     --diff-add-text: #1a7f37;
     --diff-del-text: #cf222e;
     --text: #1f2328; /* --app-color-text-foreground */
-    --text-muted: rgba(31, 35, 40, 0.695); /* --app-color-text-foreground-secondary */
-    --text-faint: rgba(31, 35, 40, 0.495); /* --app-color-text-foreground-tertiary */
+    --text-muted: rgba(
+      31,
+      35,
+      40,
+      0.695
+    ); /* --app-color-text-foreground-secondary */
+    --text-faint: rgba(
+      31,
+      35,
+      40,
+      0.495
+    ); /* --app-color-text-foreground-tertiary */
     --border-subtle: rgba(31, 35, 40, 0.049); /* --app-color-border-light */
     --border: rgba(31, 35, 40, 0.078); /* --app-color-border */
     --border-strong: rgba(31, 35, 40, 0.117); /* --app-color-border-heavy */
     --accent: #0969da; /* --codex-base-accent (github accent, light) */
     --accent-contrast: #ffffff;
-    --accent-soft: rgba(9, 105, 218, 0.1); /* --color-background-accent-soft-alt */
+    --accent-soft: rgba(
+      9,
+      105,
+      218,
+      0.1
+    ); /* --color-background-accent-soft-alt */
     --brand: #0969da;
     --brand-strong: #085cc0; /* --color-background-accent-solid-hover */
     --brand-soft: rgba(9, 105, 218, 0.12);
@@ -85,11 +111,14 @@
     --radius-lg: 16px; /* --menu-radius ≈ 20 / popover shell */
     --radius-xl: 22px; /* --composer-radius = calc(.25rem * 5.5) */
     --font-serif:
-      'Caladea', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Cambria', ui-serif, Georgia, serif;
+      "Charter", "Bitstream Charter", "Sitka Text", "Iowan Old Style",
+      "Cambria", Georgia, ui-serif, serif;
     --font-sans:
-      'Caladea', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, 'Noto Sans', sans-serif;
+      "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
+      "Noto Sans", sans-serif;
     --font-mono:
-      ui-monospace, 'SFMono-Regular', 'SF Mono', menlo, consolas, 'Liberation Mono', monospace;
+      ui-monospace, "SFMono-Regular", "SF Mono", menlo, consolas,
+      "Liberation Mono", monospace;
     --height-toolbar-sm: 36px; /* application menu bar */
     --height-toolbar: 46px; /* --height-toolbar */
     --height-titlebar: 44px;
@@ -105,7 +134,7 @@
     color-scheme: light;
   }
 
-  :root[data-accent='green'] {
+  :root[data-accent="green"] {
     --accent: #1a7f37;
     --brand: #1a7f37;
     --brand-strong: #116329;
@@ -115,7 +144,7 @@
     --ring: rgba(26, 127, 55, 0.55);
   }
 
-  :root[data-accent='purple'] {
+  :root[data-accent="purple"] {
     --accent: #8250df;
     --brand: #8250df;
     --brand-strong: #6639ba;
@@ -125,7 +154,7 @@
     --ring: rgba(130, 80, 223, 0.55);
   }
 
-  :root[data-accent='orange'] {
+  :root[data-accent="orange"] {
     --accent: #bc4c00;
     --brand: #bc4c00;
     --brand-strong: #953800;
@@ -135,7 +164,7 @@
     --ring: rgba(188, 76, 0, 0.55);
   }
 
-  :root[data-theme='dark'] {
+  :root[data-theme="dark"] {
     /* ── Codex (github · dark) ─────────────────────────────── */
     --bg: #0d1117; /* --app-color-background-surface */
     --bg-sidebar: #0d1117;
@@ -146,8 +175,18 @@
     --bg-rail: #0d1117;
     --bg-shell: #0d1117;
     --bg-titlebar: #14181e; /* --app-color-background-application-menu */
-    --bg-hover: rgba(230, 237, 243, 0.078); /* --app-color-background-button-secondary-hover */
-    --bg-active: rgba(230, 237, 243, 0.12); /* --app-color-background-button-secondary-active */
+    --bg-hover: rgba(
+      230,
+      237,
+      243,
+      0.078
+    ); /* --app-color-background-button-secondary-hover */
+    --bg-active: rgba(
+      230,
+      237,
+      243,
+      0.12
+    ); /* --app-color-background-button-secondary-active */
     --bg-code: #1c2026;
     --bg-code-head: #21252b;
     --bg-user-message: color-mix(in oklab, #e6edf3 8%, transparent);
@@ -161,8 +200,18 @@
     --diff-add-text: #3fb950;
     --diff-del-text: #f85149;
     --text: #e6edf3; /* --app-color-text-foreground */
-    --text-muted: rgba(230, 237, 243, 0.71); /* --app-color-text-foreground-secondary */
-    --text-faint: rgba(230, 237, 243, 0.51); /* --app-color-text-foreground-tertiary */
+    --text-muted: rgba(
+      230,
+      237,
+      243,
+      0.71
+    ); /* --app-color-text-foreground-secondary */
+    --text-faint: rgba(
+      230,
+      237,
+      243,
+      0.51
+    ); /* --app-color-text-foreground-tertiary */
     --border-subtle: rgba(230, 237, 243, 0.042);
     --border: rgba(230, 237, 243, 0.084); /* --app-color-border */
     --border-strong: rgba(230, 237, 243, 0.156); /* --app-color-border-heavy */
@@ -187,10 +236,13 @@
     --shadow-sm: 0 2px 4px -1px rgb(0 0 0 / 0.38);
     --shadow-md: 0px 2px 4px -1px #00000038;
     --shadow-lg: 0px 4px 8px -2px #00000045;
-    --shadow-xl: 0px 0px 0px 0.5px rgba(230, 237, 243, 0.084), 0px 8px 16px -4px #00000070;
-    --shadow-menu: 0px 0px 0px 0.5px rgba(230, 237, 243, 0.084), 0px 8px 16px -4px #00000070;
+    --shadow-xl:
+      0px 0px 0px 0.5px rgba(230, 237, 243, 0.084), 0px 8px 16px -4px #00000070;
+    --shadow-menu:
+      0px 0px 0px 0.5px rgba(230, 237, 243, 0.084), 0px 8px 16px -4px #00000070;
     --composer-elevation:
-      0 0 0 1px rgba(230, 237, 243, 0.09), 0 2px 8px 0 #00000026, 0 4px 80px 8px #00000024;
+      0 0 0 1px rgba(230, 237, 243, 0.09), 0 2px 8px 0 #00000026,
+      0 4px 80px 8px #00000024;
     --shadow-overlay: var(--shadow-menu);
     --shadow-soft: var(--shadow-xs);
     --shadow-card: var(--shadow-xs);
@@ -199,7 +251,7 @@
     color-scheme: dark;
   }
 
-  :root[data-theme='dark'][data-accent='green'] {
+  :root[data-theme="dark"][data-accent="green"] {
     --accent: #3fb950;
     --brand: #3fb950;
     --brand-strong: #2ea043;
@@ -209,7 +261,7 @@
     --ring: rgba(63, 185, 80, 0.6);
   }
 
-  :root[data-theme='dark'][data-accent='purple'] {
+  :root[data-theme="dark"][data-accent="purple"] {
     --accent: #a371f7;
     --brand: #a371f7;
     --brand-strong: #8967d1;
@@ -219,7 +271,7 @@
     --ring: rgba(163, 113, 247, 0.6);
   }
 
-  :root[data-theme='dark'][data-accent='orange'] {
+  :root[data-theme="dark"][data-accent="orange"] {
     --accent: #d29922;
     --brand: #d29922;
     --brand-strong: #b8860b;
@@ -229,7 +281,7 @@
     --ring: rgba(210, 153, 34, 0.6);
   }
 
-  :root[data-density='compact'] {
+  :root[data-density="compact"] {
     --row-gap: 4px;
     --font-size-base: 13.5px;
   }
@@ -256,6 +308,8 @@
     line-height: 1.5;
     letter-spacing: -0.008em;
     font-feature-settings: normal;
+    font-optical-sizing: auto;
+    font-synthesis: none;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -367,6 +421,14 @@
     animation: fade-in 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
   }
 
+  /* Chuyển cảnh "app mới" kiểu Cursor: zoom nhẹ + tan blur, easing expo-out. */
+  /* Không dùng will-change cố định: giữ layer filter phủ toàn app sẽ tốn CPU
+     compositing mỗi frame (WebKitGTK) — animation tự tạo layer khi chạy. */
+  .animate-app-enter {
+    transform-origin: 50% 46%;
+    animation: app-enter 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
   .working-dot {
     width: 7px;
     height: 7px;
@@ -399,7 +461,7 @@
     box-shadow: none;
   }
 
-  /* Tiêu đề lớn kiểu heading-xl của Codex: Caladea normal, 28px. */
+  /* Tiêu đề lớn kiểu heading-xl của Codex: Inter 28px, weight 580, tracking chặt. */
   .serif-display {
     font-family: var(--font-sans);
     font-weight: 400;
@@ -408,8 +470,8 @@
   .heading-xl {
     font-size: 28px;
     line-height: 1.35;
-    letter-spacing: -0.008em;
-    font-weight: 400;
+    letter-spacing: -0.022em;
+    font-weight: 580;
   }
 
   /* Hàng nav 36px, bo 12.5px — đo trực tiếp từ app (Button 36×36). */
@@ -432,7 +494,7 @@
     background: var(--bg-hover);
     color: var(--text);
   }
-  .nav-row[data-active='true'] {
+  .nav-row[data-active="true"] {
     background: var(--bg-active);
     color: var(--text);
   }
@@ -454,7 +516,7 @@
     background: var(--bg-hover);
     color: var(--text);
   }
-  .rail-btn[data-active='true'] {
+  .rail-btn[data-active="true"] {
     background: var(--bg-active);
     color: var(--text);
   }
@@ -504,6 +566,12 @@
     border-radius: var(--radius-xl);
     box-shadow: var(--composer-elevation);
   }
+  /* Focus composer: vòng sáng accent mảnh — cảm giác "đang nhập" rõ ràng. */
+  .composer-card:focus-within {
+    box-shadow:
+      var(--composer-elevation),
+      0 0 0 1.5px color-mix(in oklab, var(--accent) 42%, transparent);
+  }
 
   /* Utility bar phía trên composer: nền action-bar, bo trên 2xl. */
   .composer-action-bar {
@@ -551,7 +619,7 @@
       color 120ms var(--ease-out);
   }
   .app-menu-item:hover,
-  .app-menu-item[data-open='true'] {
+  .app-menu-item[data-open="true"] {
     background: var(--bg-hover);
     color: var(--text);
   }
@@ -690,6 +758,59 @@
     border: 0;
     border-top: 1px solid var(--border);
     margin: 1.1em 0;
+  }
+
+  /* ── Editor token màu (overlay highlight) ───────────────────────── */
+  .tok-comment {
+    color: #6a737d;
+    font-style: italic;
+  }
+  .tok-string {
+    color: #0a7d33;
+  }
+  .tok-number {
+    color: #1750eb;
+  }
+  .tok-keyword {
+    color: #cf222e;
+    font-weight: 600;
+  }
+  .tok-type {
+    color: #953800;
+  }
+  .tok-punct {
+    color: var(--text-muted);
+  }
+  [data-theme="dark"] .tok-comment {
+    color: #8b949e;
+  }
+  [data-theme="dark"] .tok-string {
+    color: #7ee787;
+  }
+  [data-theme="dark"] .tok-number {
+    color: #79c0ff;
+  }
+  [data-theme="dark"] .tok-keyword {
+    color: #ff7b72;
+  }
+  [data-theme="dark"] .tok-type {
+    color: #ffa657;
+  }
+}
+
+@keyframes app-enter {
+  0% {
+    opacity: 0;
+    transform: scale(0.955) translateY(12px);
+    filter: blur(7px) saturate(1.05);
+  }
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    filter: blur(0) saturate(1);
   }
 }
 

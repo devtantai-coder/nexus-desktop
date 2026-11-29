@@ -1,11 +1,12 @@
-import type React from 'react'
-import { Eyes, Mouth, PetSvg } from './face'
-import type { PetProps } from './types'
+import type React from "react";
+import { Eyes, Mouth, PetSvg } from "./face";
+import type { PetProps } from "./types";
 
 export function RobotPet({ state, size }: PetProps): React.JSX.Element {
-  const glow = state === 'success' ? '#34d399' : state === 'error' ? '#f87171' : '#60a5fa'
+  const glow =
+    state === "success" ? "#34d399" : state === "error" ? "#f87171" : "#60a5fa";
   return (
-    <PetSvg state={state} size={size} style={{ color: '#1e293b' }}>
+    <PetSvg state={state} size={size} style={{ color: "#1e293b" }}>
       <line
         x1="32"
         y1="2"
@@ -15,7 +16,14 @@ export function RobotPet({ state, size }: PetProps): React.JSX.Element {
         strokeWidth="2"
         strokeLinecap="round"
       />
-      <circle cx="32" cy="4" r="2.6" fill={glow} stroke="currentColor" strokeWidth="1.6" />
+      <circle
+        cx="32"
+        cy="4"
+        r="2.6"
+        fill={glow}
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
       <rect
         x="8"
         y="16"
@@ -52,5 +60,5 @@ export function RobotPet({ state, size }: PetProps): React.JSX.Element {
       </g>
       <Mouth mood={state} cy={42} cx={32} width={5} />
     </PetSvg>
-  )
+  );
 }

@@ -1,8 +1,8 @@
-import { existsSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
 
-import { writeFileAtomic } from '../../util.ts'
-import { runCommand } from '../../domain/runner.ts'
+import { writeFileAtomic } from "../../util.ts";
+import { runCommand } from "../../domain/runner.ts";
 import type {
   BuildResult,
   DomainContext,
@@ -12,8 +12,8 @@ import type {
   ProjectResult,
   TestResult,
   ToolMetadata,
-} from '../../domain/types.ts'
-import { BaseDomainAdapter, defineTool } from '../base.ts'
+} from "../../domain/types.ts";
+import { BaseDomainAdapter, defineTool } from "../base.ts";
 
 const PYPROJECT = `[project]
 name = "nexus-aiml-project"
@@ -21,8 +21,8 @@ version = "1.0.0"
 description = "NEXUS AI/ML smoke project (PyTorch linear regression)"
 requires-python = ">=3.10"
 dependencies = ["torch>=2.0"]
-`
-const REQUIREMENTS = 'torch>=2.0\n'
+`;
+const REQUIREMENTS = "torch>=2.0\n";
 const TRAIN_PY = `import torch
 
 
@@ -56,7 +56,7 @@ def train(epochs: int = 200, learning_rate: float = 0.2) -> dict:
 if __name__ == "__main__":
     result = train()
     print(f"initial_loss={result['initial_loss']:.4f} final_loss={result['final_loss']:.4f}")
-`
+`;
 const TEST_TRAIN_PY = `from train import make_dataset, train
 
 
@@ -69,7 +69,7 @@ def test_dataset_shapes() -> None:
 def test_training_reduces_loss() -> None:
     result = train(epochs=150, learning_rate=0.2)
     assert result["final_loss"] < result["initial_loss"]
-`
+`;
 const README = `# NEXUS AI/ML project
 
 PyTorch linear-regression smoke project. Training is real but tiny (CPU, seconds).
@@ -82,93 +82,142 @@ python3 train.py       # train và in initial_loss / final_loss
 \`\`\`
 
 Yêu cầu \`torch\` (xem requirements.txt). Không cài tự động — cài thủ công hoặc qua uv/pip sau khi bạn xác nhận.
-`
+`;
 
 export class AiMlDomain extends BaseDomainAdapter {
-  readonly id = 'aiml'
-  readonly label = 'AI & ML'
+  readonly id = "aiml";
+  readonly label = "AI & ML";
   readonly description =
-    'Python, uv, PyTorch/transformers — detect ML project, build, test với train thật'
-  readonly platforms: Platform[] = ['linux', 'darwin', 'win32']
+    "Python, uv, PyTorch/transformers — detect ML project, build, test với train thật";
+  readonly platforms: Platform[] = ["linux", "darwin", "win32"];
   readonly tools: ToolMetadata[] = [
-    defineTool('python3', 'Python 3', 'aiml', 'python3', ['runtime', 'build', 'test', 'training'], {
-      description:
-        'Python runtime for ML projects; torch/transformers are imported by project code',
-      installationGuide: 'Install Python >= 3.10 from python.org or your package manager',
-      requiresRoot: true,
+    defineTool(
+      "python3",
+      "Python 3",
+      "aiml",
+      "python3",
+      ["runtime", "build", "test", "training"],
+      {
+        description:
+          "Python runtime for ML projects; torch/transformers are imported by project code",
+        installationGuide:
+          "Install Python >= 3.10 from python.org or your package manager",
+        requiresRoot: true,
+      },
+    ),
+    defineTool("pip", "pip", "aiml", "pip", ["package-manager"], {
+      description: "Python package installer",
+      installationGuide:
+        "Bundled with most Python installs: python3 -m ensurepip",
     }),
-    defineTool('pip', 'pip', 'aiml', 'pip', ['package-manager'], {
-      description: 'Python package installer',
-      installationGuide: 'Bundled with most Python installs: python3 -m ensurepip',
+    defineTool("uv", "uv", "aiml", "uv", ["package-manager", "env-manager"], {
+      description: "Fast Python package and project manager (astral.sh/uv)",
+      installationGuide: "Install from https://docs.astral.sh/uv/",
+      installCommand: "uv self update",
+      healthCheck: "uv --version",
     }),
-    defineTool('uv', 'uv', 'aiml', 'uv', ['package-manager', 'env-manager'], {
-      description: 'Fast Python package and project manager (astral.sh/uv)',
-      installationGuide: 'Install from https://docs.astral.sh/uv/',
-      installCommand: 'uv self update',
-      healthCheck: 'uv --version',
+    defineTool("pytest", "pytest", "aiml", "pytest", ["test-runner"], {
+      description: "Python test runner used for ML smoke tests",
+      installationGuide: "python3 -m pip install --user pytest",
+      installCommand: "python3 -m pip install --user pytest",
     }),
-    defineTool('pytest', 'pytest', 'aiml', 'pytest', ['test-runner'], {
-      description: 'Python test runner used for ML smoke tests',
-      installationGuide: 'python3 -m pip install --user pytest',
-      installCommand: 'python3 -m pip install --user pytest',
+    defineTool("jupyter", "Jupyter", "aiml", "jupyter", ["notebook"], {
+      description: "Notebook environment for exploratory ML work",
+      installationGuide: "python3 -m pip install --user jupyter",
+      installCommand: "python3 -m pip install --user jupyter",
     }),
-    defineTool('jupyter', 'Jupyter', 'aiml', 'jupyter', ['notebook'], {
-      description: 'Notebook environment for exploratory ML work',
-      installationGuide: 'python3 -m pip install --user jupyter',
-      installCommand: 'python3 -m pip install --user jupyter',
-    }),
-  ]
+  ];
 
   override detect(context: DomainContext): DomainMatch[] {
-    const root = context.workspaceRoot
-    if (root === null) return []
-    const reasons: string[] = []
-    for (const file of ['pyproject.toml', 'requirements.txt', 'environment.yml', 'setup.py']) {
-      if (existsSync(join(root, file))) reasons.push(file)
+    const root = context.workspaceRoot;
+    if (root === null) return [];
+    const reasons: string[] = [];
+    for (const file of [
+      "pyproject.toml",
+      "requirements.txt",
+      "environment.yml",
+      "setup.py",
+    ]) {
+      if (existsSync(join(root, file))) reasons.push(file);
     }
-    for (const file of ['train.py', 'model.py', 'predict.py']) {
-      if (existsSync(join(root, file))) reasons.push(file)
+    for (const file of ["train.py", "model.py", "predict.py"]) {
+      if (existsSync(join(root, file))) reasons.push(file);
     }
     try {
-      if (readdirSync(root).some((entry) => entry.endsWith('.ipynb'))) reasons.push('notebooks')
+      if (readdirSync(root).some((entry) => entry.endsWith(".ipynb")))
+        reasons.push("notebooks");
     } catch {
       return reasons.length === 0
         ? []
-        : [{ domainId: this.id, confidence: Math.min(1, 0.5 + reasons.length * 0.15), reasons }]
+        : [
+            {
+              domainId: this.id,
+              confidence: Math.min(1, 0.5 + reasons.length * 0.15),
+              reasons,
+            },
+          ];
     }
-    if (reasons.length === 0) return []
-    return [{ domainId: this.id, confidence: Math.min(1, 0.5 + reasons.length * 0.15), reasons }]
+    if (reasons.length === 0) return [];
+    return [
+      {
+        domainId: this.id,
+        confidence: Math.min(1, 0.5 + reasons.length * 0.15),
+        reasons,
+      },
+    ];
   }
 
-  override createProject(_context: DomainContext, input: ProjectInput): ProjectResult {
-    const root = input.root ?? ''
-    if (root === '') return { ok: false, path: '', files: [], error: 'Missing project root' }
+  override createProject(
+    _context: DomainContext,
+    input: ProjectInput,
+  ): ProjectResult {
+    const root = input.root ?? "";
+    if (root === "")
+      return { ok: false, path: "", files: [], error: "Missing project root" };
     const files: Array<[string, string]> = [
-      ['pyproject.toml', PYPROJECT],
-      ['requirements.txt', REQUIREMENTS],
-      ['train.py', TRAIN_PY],
-      ['test_train.py', TEST_TRAIN_PY],
-      ['README.md', README],
-    ]
+      ["pyproject.toml", PYPROJECT],
+      ["requirements.txt", REQUIREMENTS],
+      ["train.py", TRAIN_PY],
+      ["test_train.py", TEST_TRAIN_PY],
+      ["README.md", README],
+    ];
     for (const [relative, content] of files) {
       if (!writeFileAtomic(join(root, relative), content)) {
-        return { ok: false, path: root, files: [], error: `Cannot write ${relative}` }
+        return {
+          ok: false,
+          path: root,
+          files: [],
+          error: `Cannot write ${relative}`,
+        };
       }
     }
-    return { ok: true, path: root, files: files.map(([relative]) => relative) }
+    return { ok: true, path: root, files: files.map(([relative]) => relative) };
   }
 
-  override async build(_context: DomainContext, input: { path: string }): Promise<BuildResult> {
+  override async build(
+    _context: DomainContext,
+    input: { path: string },
+  ): Promise<BuildResult> {
     const result = await runCommand(
-      'python3 -m py_compile train.py test_train.py',
+      "python3 -m py_compile train.py test_train.py",
       input.path,
       120_000,
-    )
-    return { ...result, artifacts: result.ok ? ['train.py', 'test_train.py'] : [] }
+    );
+    return {
+      ...result,
+      artifacts: result.ok ? ["train.py", "test_train.py"] : [],
+    };
   }
 
-  override async test(_context: DomainContext, input: { path: string }): Promise<TestResult> {
-    const result = await runCommand('python3 -m pytest -q', input.path, 300_000)
-    return { ...result, passed: 0, failed: 0 }
+  override async test(
+    _context: DomainContext,
+    input: { path: string },
+  ): Promise<TestResult> {
+    const result = await runCommand(
+      "python3 -m pytest -q",
+      input.path,
+      300_000,
+    );
+    return { ...result, passed: 0, failed: 0 };
   }
 }

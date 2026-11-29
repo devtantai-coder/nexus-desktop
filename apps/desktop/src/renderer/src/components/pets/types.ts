@@ -1,13 +1,13 @@
-export type PetMood = 'idle' | 'thinking' | 'waiting' | 'success' | 'error'
+export type PetMood = "idle" | "thinking" | "waiting" | "success" | "error";
 
 export interface PetProps {
-  state: PetMood
-  size?: number
+  state: PetMood;
+  size?: number;
 }
 
 export interface MiniPetDefinition {
-  id: string
-  name: string
-  description: string
-  Component: React.ComponentType<PetProps>
+  id: string;
+  name: string;
+  description: string;
+  Component: React.ComponentType<PetProps>;
 }

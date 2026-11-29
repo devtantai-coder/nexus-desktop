@@ -1,5 +1,5 @@
-import type React from 'react'
-import { useEffect, useId, useRef, useState } from 'react'
+import type React from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
   Check,
   PanelLeft,
@@ -14,31 +14,36 @@ import {
   FolderOpen,
   FilePlus2,
   Settings,
-} from 'lucide-react'
-import { useAppStore } from '../../kernel'
-import { newSession, openProject } from '../../lib/actions'
+} from "lucide-react";
+import { useAppStore } from "../../kernel";
+import { newSession, openProject } from "../../lib/actions";
 
-type MenuId = 'file' | 'edit' | 'view' | 'help'
+type MenuId = "file" | "edit" | "view" | "help";
 
 interface MenuItem {
-  id: string
-  label: string
-  shortcut?: string
-  checked?: boolean
-  separator?: false
-  run: () => void
+  id: string;
+  label: string;
+  shortcut?: string;
+  checked?: boolean;
+  separator?: false;
+  run: () => void;
 }
 
 function Item({
   item,
   onClose,
 }: {
-  item: MenuItem | 'separator'
-  onClose: () => void
+  item: MenuItem | "separator";
+  onClose: () => void;
 }): React.JSX.Element {
-  const shortcutId = useId()
-  if (item === 'separator') {
-    return <div role="separator" className="mx-2 my-1 h-px bg-[var(--border-subtle)]" />
+  const shortcutId = useId();
+  if (item === "separator") {
+    return (
+      <div
+        role="separator"
+        className="mx-2 my-1 h-px bg-[var(--border-subtle)]"
+      />
+    );
   }
   return (
     <button
@@ -46,8 +51,8 @@ function Item({
       role="menuitem"
       aria-describedby={item.shortcut ? shortcutId : undefined}
       onClick={() => {
-        onClose()
-        item.run()
+        onClose();
+        item.run();
       }}
       className="menu-row-codex"
     >
@@ -62,147 +67,186 @@ function Item({
         </span>
       ) : null}
     </button>
-  )
+  );
 }
 
 export function ApplicationMenuBar(): React.JSX.Element {
-  const [open, setOpen] = useState<MenuId | null>(null)
-  const [justOpened, setJustOpened] = useState(false)
-  const barRef = useRef<HTMLDivElement>(null)
-  const theme = useAppStore((state) => state.theme)
-  const setTheme = useAppStore((state) => state.setTheme)
-  const toast = useAppStore((state) => state.toast)
-  const bottomPanelEnabled = useAppStore((state) => state.settings['app.bottomPanel'] !== false)
+  const [open, setOpen] = useState<MenuId | null>(null);
+  const [justOpened, setJustOpened] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  const theme = useAppStore((state) => state.theme);
+  const setTheme = useAppStore((state) => state.setTheme);
+  const toast = useAppStore((state) => state.toast);
+  const bottomPanelEnabled = useAppStore(
+    (state) => state.settings["app.bottomPanel"] !== false,
+  );
 
   useEffect(() => {
-    if (!open) return
+    if (!open) return;
     const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setOpen(null)
-    }
+      if (event.key === "Escape") setOpen(null);
+    };
     const onClickAway = (event: MouseEvent): void => {
-      if (barRef.current && !barRef.current.contains(event.target as Node)) setOpen(null)
-    }
-    window.addEventListener('keydown', onKeyDown)
-    window.addEventListener('mousedown', onClickAway)
+      if (barRef.current && !barRef.current.contains(event.target as Node))
+        setOpen(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("mousedown", onClickAway);
     return () => {
-      window.removeEventListener('keydown', onKeyDown)
-      window.removeEventListener('mousedown', onClickAway)
-    }
-  }, [open])
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("mousedown", onClickAway);
+    };
+  }, [open]);
 
   const exec = (command: string): void => {
-    document.execCommand(command)
-  }
+    document.execCommand(command);
+  };
 
-  const toggleTheme = (value: 'light' | 'dark' | 'system'): void => {
-    setTheme(value)
-    if (value === 'system') {
-      toast({ level: 'info', title: 'Theme: theo hệ thống' })
+  const toggleTheme = (value: "light" | "dark" | "system"): void => {
+    setTheme(value);
+    if (value === "system") {
+      toast({ level: "info", title: "Theme: theo hệ thống" });
     }
-  }
+  };
 
-  const menus: Record<MenuId, Array<MenuItem | 'separator'>> = {
+  const menus: Record<MenuId, Array<MenuItem | "separator">> = {
     file: [
       {
-        id: 'new-chat',
-        label: 'New chat',
-        shortcut: 'Ctrl N',
+        id: "new-chat",
+        label: "Hội thoại mới",
+        shortcut: "Ctrl N",
         run: () => void newSession(),
       },
       {
-        id: 'open-project',
-        label: 'Open project…',
-        shortcut: 'Ctrl O',
+        id: "open-project",
+        label: "Mở dự án…",
+        shortcut: "Ctrl O",
         run: () => void openProject(),
       },
-      'separator',
+      "separator",
       {
-        id: 'settings',
-        label: 'Settings…',
-        shortcut: 'Ctrl ,',
-        run: () => useAppStore.getState().navigate({ name: 'settings' }),
+        id: "settings",
+        label: "Cài đặt…",
+        shortcut: "Ctrl ,",
+        run: () => useAppStore.getState().navigate({ name: "settings" }),
       },
-      'separator',
+      "separator",
       {
-        id: 'close',
-        label: 'Close window',
+        id: "close",
+        label: "Đóng cửa sổ",
         run: () => window.close(),
       },
     ],
     edit: [
-      { id: 'undo', label: 'Undo', shortcut: 'Ctrl Z', run: () => exec('undo') },
-      { id: 'redo', label: 'Redo', shortcut: 'Ctrl Shift Z', run: () => exec('redo') },
-      'separator',
-      { id: 'cut', label: 'Cut', shortcut: 'Ctrl X', run: () => exec('cut') },
-      { id: 'copy', label: 'Copy', shortcut: 'Ctrl C', run: () => exec('copy') },
-      { id: 'paste', label: 'Paste', shortcut: 'Ctrl V', run: () => exec('paste') },
-      { id: 'select-all', label: 'Select all', shortcut: 'Ctrl A', run: () => exec('selectAll') },
+      {
+        id: "undo",
+        label: "Hoàn tác",
+        shortcut: "Ctrl Z",
+        run: () => exec("undo"),
+      },
+      {
+        id: "redo",
+        label: "Làm lại",
+        shortcut: "Ctrl Shift Z",
+        run: () => exec("redo"),
+      },
+      "separator",
+      { id: "cut", label: "Cắt", shortcut: "Ctrl X", run: () => exec("cut") },
+      {
+        id: "copy",
+        label: "Sao chép",
+        shortcut: "Ctrl C",
+        run: () => exec("copy"),
+      },
+      {
+        id: "paste",
+        label: "Dán",
+        shortcut: "Ctrl V",
+        run: () => exec("paste"),
+      },
+      {
+        id: "select-all",
+        label: "Chọn tất cả",
+        shortcut: "Ctrl A",
+        run: () => exec("selectAll"),
+      },
     ],
     view: [
       {
-        id: 'toggle-sidebar',
-        label: 'Toggle sidebar',
-        shortcut: 'Ctrl B',
+        id: "agent-desktop",
+        label: "Màn hình chính",
+        run: () => useAppStore.getState().navigate({ name: "home" }),
+      },
+      "separator",
+      {
+        id: "toggle-sidebar",
+        label: "Ẩn/hiện sidebar",
+        shortcut: "Ctrl B",
         run: () => useAppStore.getState().toggleSidebar(),
       },
       {
-        id: 'toggle-terminal',
-        label: 'Toggle terminal',
-        shortcut: 'Ctrl J',
-        run: () => window.dispatchEvent(new CustomEvent('nexus:toggle-bottom-panel')),
+        id: "toggle-terminal",
+        label: "Ẩn/hiện terminal",
+        shortcut: "Ctrl J",
+        run: () =>
+          window.dispatchEvent(new CustomEvent("nexus:toggle-bottom-panel")),
       },
       {
-        id: 'command-palette',
-        label: 'Command palette',
-        shortcut: 'Ctrl K',
+        id: "command-palette",
+        label: "Bảng lệnh",
+        shortcut: "Ctrl K",
         run: () => useAppStore.getState().setPaletteOpen(true),
       },
-      'separator',
+      "separator",
       {
-        id: 'light',
-        label: 'Light theme',
-        checked: theme === 'light',
-        run: () => toggleTheme('light'),
+        id: "light",
+        label: "Giao diện sáng",
+        checked: theme === "light",
+        run: () => toggleTheme("light"),
       },
       {
-        id: 'dark',
-        label: 'Dark theme',
-        checked: theme === 'dark',
-        run: () => toggleTheme('dark'),
+        id: "dark",
+        label: "Giao diện tối",
+        checked: theme === "dark",
+        run: () => toggleTheme("dark"),
       },
       {
-        id: 'system',
-        label: 'System theme',
-        checked: theme === 'system',
-        run: () => toggleTheme('system'),
+        id: "system",
+        label: "Theo hệ thống",
+        checked: theme === "system",
+        run: () => toggleTheme("system"),
       },
     ],
     help: [
       {
-        id: 'shortcuts',
-        label: 'Keyboard shortcuts',
-        shortcut: 'Ctrl K',
+        id: "shortcuts",
+        label: "Phím tắt",
+        shortcut: "Ctrl K",
         run: () => useAppStore.getState().setPaletteOpen(true),
       },
       {
-        id: 'documentation',
-        label: 'NEXUS documentation',
-        run: () =>
-          toast({ level: 'info', title: 'NEXUS documentation', body: 'README.md trong repo này.' }),
-      },
-      'separator',
-      {
-        id: 'about',
-        label: 'About NEXUS',
+        id: "documentation",
+        label: "Tài liệu NEXUS",
         run: () =>
           toast({
-            level: 'info',
-            title: 'NEXUS Desktop',
-            body: 'AI coding agent desktop — giao diện theo Codex desktop.',
+            level: "info",
+            title: "Tài liệu NEXUS",
+            body: "README.md trong repo này.",
+          }),
+      },
+      "separator",
+      {
+        id: "about",
+        label: "Giới thiệu NEXUS",
+        run: () =>
+          toast({
+            level: "info",
+            title: "NEXUS Desktop",
+            body: "AI coding agent desktop — giao diện theo Codex desktop.",
           }),
       },
     ],
-  }
+  };
 
   const trigger = (id: MenuId, label: string): React.JSX.Element => (
     <button
@@ -213,19 +257,19 @@ export function ApplicationMenuBar(): React.JSX.Element {
       aria-haspopup="menu"
       aria-expanded={open === id}
       onClick={() => {
-        setOpen((current) => (current === id ? null : id))
-        setJustOpened(true)
+        setOpen((current) => (current === id ? null : id));
+        setJustOpened(true);
       }}
       onMouseEnter={() => {
         if (open && open !== id) {
-          setOpen(id)
-          setJustOpened(false)
+          setOpen(id);
+          setJustOpened(false);
         }
       }}
     >
       {label}
     </button>
-  )
+  );
 
   return (
     <div
@@ -234,6 +278,26 @@ export function ApplicationMenuBar(): React.JSX.Element {
       aria-label="Application menu"
       className="drag-region flex h-9 shrink-0 items-center gap-0.5 border-b border-[var(--border-subtle)] bg-[var(--bg-titlebar)] px-1.5 text-[13px]"
     >
+      <div className="no-drag mr-2 flex items-center gap-1.5">
+        <button
+          type="button"
+          aria-label="Close window"
+          onClick={() => void window.nexus.invoke("window.close")}
+          className="h-3 w-3 rounded-full bg-[#ff5f57] transition-opacity hover:opacity-80"
+        />
+        <button
+          type="button"
+          aria-label="Minimize window"
+          onClick={() => void window.nexus.invoke("window.minimize")}
+          className="h-3 w-3 rounded-full bg-[#febc2e] transition-opacity hover:opacity-80"
+        />
+        <button
+          type="button"
+          aria-label="Maximize window"
+          onClick={() => void window.nexus.invoke("window.toggleMaximize")}
+          className="h-3 w-3 rounded-full bg-[#28c840] transition-opacity hover:opacity-80"
+        />
+      </div>
       <button
         type="button"
         aria-label="Toggle sidebar"
@@ -243,10 +307,10 @@ export function ApplicationMenuBar(): React.JSX.Element {
         <PanelLeft size={15} strokeWidth={1.7} />
       </button>
       <div className="no-drag relative flex items-center">
-        {trigger('file', 'File')}
-        {trigger('edit', 'Edit')}
-        {trigger('view', 'View')}
-        {trigger('help', 'Help')}
+        {trigger("file", "Tệp")}
+        {trigger("edit", "Chỉnh sửa")}
+        {trigger("view", "Xem")}
+        {trigger("help", "Trợ giúp")}
         {open ? (
           <div
             role="menu"
@@ -255,8 +319,12 @@ export function ApplicationMenuBar(): React.JSX.Element {
             data-just-opened={justOpened}
           >
             {menus[open].map((item, index) =>
-              item === 'separator' ? (
-                <Item key={`sep-${index}`} item="separator" onClose={() => setOpen(null)} />
+              item === "separator" ? (
+                <Item
+                  key={`sep-${index}`}
+                  item="separator"
+                  onClose={() => setOpen(null)}
+                />
               ) : (
                 <Item key={item.id} item={item} onClose={() => setOpen(null)} />
               ),
@@ -279,21 +347,24 @@ export function ApplicationMenuBar(): React.JSX.Element {
         <button
           type="button"
           aria-label="Toggle terminal"
-          onClick={() => window.dispatchEvent(new CustomEvent('nexus:toggle-bottom-panel'))}
+          onClick={() =>
+            window.dispatchEvent(new CustomEvent("nexus:toggle-bottom-panel"))
+          }
           className="no-drag icon-btn-sm"
         >
           <SquareTerminal size={15} strokeWidth={1.7} />
         </button>
       ) : null}
     </div>
-  )
+  );
 
   function currentIconButton(
-    value: 'light' | 'dark' | 'system',
-    setter: (theme: 'light' | 'dark' | 'system') => void,
+    value: "light" | "dark" | "system",
+    setter: (theme: "light" | "dark" | "system") => void,
   ): React.JSX.Element {
-    const Icon = value === 'dark' ? Moon : value === 'system' ? Monitor : Sun
-    const next = value === 'light' ? 'dark' : value === 'dark' ? 'system' : 'light'
+    const Icon = value === "dark" ? Moon : value === "system" ? Monitor : Sun;
+    const next =
+      value === "light" ? "dark" : value === "dark" ? "system" : "light";
     return (
       <button
         type="button"
@@ -304,9 +375,16 @@ export function ApplicationMenuBar(): React.JSX.Element {
       >
         <Icon size={15} strokeWidth={1.7} />
       </button>
-    )
+    );
   }
 }
 
 /** File/Edit icons dùng trong menu — chỉ để gợi ý, không thay đổi hành vi. */
-export const menuBarIcons = { FolderOpen, FilePlus2, Settings, BookOpen, Command, Info }
+export const menuBarIcons = {
+  FolderOpen,
+  FilePlus2,
+  Settings,
+  BookOpen,
+  Command,
+  Info,
+};

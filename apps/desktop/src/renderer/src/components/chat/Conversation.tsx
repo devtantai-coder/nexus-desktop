@@ -1,6 +1,6 @@
-import type React from 'react'
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
-import { useVirtualizer } from '@tanstack/react-virtual'
+import type React from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
 import {
   AlertTriangle,
   ArrowDown,
@@ -11,47 +11,55 @@ import {
   History,
   Pencil,
   RotateCcw,
-} from 'lucide-react'
-import { useAppStore } from '../../kernel'
-import { ChangeCard } from './ChangeCard'
-import { Markdown } from '../Markdown'
-import { stripInternalBlocks } from '../../lib/artifacts'
-import type { Message, Task } from '@nexus/shared'
-import type { TaskDetail as Detail } from '@nexus/shared'
-import { Button, IconButton, cn } from '../ui'
-import { NexusLogo } from '../ui/NexusLogo'
+} from "lucide-react";
+import { useAppStore } from "../../kernel";
+import { ChangeCard } from "./ChangeCard";
+import { Markdown } from "../Markdown";
+import { stripInternalBlocks } from "../../lib/artifacts";
+import type { Message, Task } from "@nexus/shared";
+import type { TaskDetail as Detail } from "@nexus/shared";
+import { Button, IconButton, cn } from "../ui";
+import { NexusLogo } from "../ui/NexusLogo";
 
 interface ToolPayload {
-  tool?: string
-  ok?: boolean
-  summary?: string
-  output?: unknown
-  error?: { message?: string; code?: string }
+  tool?: string;
+  ok?: boolean;
+  summary?: string;
+  output?: unknown;
+  error?: { message?: string; code?: string };
 }
 
 const RUNNING_STATES = new Set([
-  'idle',
-  'planning',
-  'running',
-  'waiting_tool',
-  'waiting_approval',
-  'retrying',
-])
+  "idle",
+  "planning",
+  "running",
+  "waiting_tool",
+  "waiting_approval",
+  "retrying",
+]);
+
+/** Gợi ý khởi đầu kiểu Claude Desktop/Codex — điền vào composer, không tự gửi. */
+const STARTER_PROMPTS = [
+  "Giải thích cấu trúc dự án và luồng hoạt động chính",
+  "Tìm và sửa lỗi typecheck/lint gần nhất",
+  "Viết unit test cho module quan trọng",
+  "Tạo project mới rồi build và chạy test thử",
+];
 
 function parseToolMessage(content: string): ToolPayload {
   try {
-    const parsed = JSON.parse(content) as ToolPayload
-    if (parsed && typeof parsed === 'object') return parsed
+    const parsed = JSON.parse(content) as ToolPayload;
+    if (parsed && typeof parsed === "object") return parsed;
   } catch {
     /* fallthrough */
   }
-  return { summary: content.slice(0, 200) }
+  return { summary: content.slice(0, 200) };
 }
 
 function toolOutput(payload: ToolPayload): string {
-  if (payload.error?.message) return payload.error.message
-  if (typeof payload.output === 'string') return payload.output
-  return JSON.stringify(payload.output ?? {}, null, 2)
+  if (payload.error?.message) return payload.error.message;
+  if (typeof payload.output === "string") return payload.output;
+  return JSON.stringify(payload.output ?? {}, null, 2);
 }
 
 function ToolStatusIcon({ ok }: { ok: boolean }): React.JSX.Element {
@@ -59,17 +67,22 @@ function ToolStatusIcon({ ok }: { ok: boolean }): React.JSX.Element {
     <Check size={11} className="text-[var(--success)]" />
   ) : (
     <AlertTriangle size={11} className="text-[var(--danger)]" />
-  )
+  );
 }
 
-const ToolDetail = memo(function ToolDetail({ message }: { message: Message }): React.JSX.Element {
-  const [open, setOpen] = useState(true)
-  const payload = parseToolMessage(message.content)
-  const ok = payload.ok !== false
-  const output = toolOutput(payload)
-  const shown = output.length > 4000 ? `${output.slice(0, 4000)}\n…[cắt bớt]` : output
+const ToolDetail = memo(function ToolDetail({
+  message,
+}: {
+  message: Message;
+}): React.JSX.Element {
+  const [open, setOpen] = useState(true);
+  const payload = parseToolMessage(message.content);
+  const ok = payload.ok !== false;
+  const output = toolOutput(payload);
+  const shown =
+    output.length > 4000 ? `${output.slice(0, 4000)}\n…[cắt bớt]` : output;
   return (
-    <div className={cn('group/tool min-w-0 py-1')}>
+    <div className={cn("group/tool min-w-0 py-1")}>
       <button
         type="button"
         aria-expanded={open}
@@ -78,14 +91,14 @@ const ToolDetail = memo(function ToolDetail({ message }: { message: Message }): 
       >
         <ToolStatusIcon ok={ok} />
         <span className="min-w-0 flex-1 truncate font-mono text-[12px] text-[var(--text)]">
-          {payload.summary || payload.tool || message.toolCallId || 'tool'}
+          {payload.summary || payload.tool || message.toolCallId || "tool"}
         </span>
         {output ? (
           <ChevronRight
             size={10}
             className={cn(
-              'shrink-0 text-[var(--text-faint)] transition-transform',
-              open && 'rotate-90',
+              "shrink-0 text-[var(--text-faint)] transition-transform",
+              open && "rotate-90",
             )}
           />
         ) : null}
@@ -96,8 +109,8 @@ const ToolDetail = memo(function ToolDetail({ message }: { message: Message }): 
         </pre>
       ) : null}
     </div>
-  )
-})
+  );
+});
 
 const ToolGroup = memo(
   function ToolGroup({ messages }: { messages: Message[] }): React.JSX.Element {
@@ -108,22 +121,33 @@ const ToolGroup = memo(
           <ToolDetail key={message.id} message={message} />
         ))}
       </div>
-    )
+    );
   },
   (previous, next) =>
     previous.messages.length === next.messages.length &&
-    previous.messages.every((message, index) => message === next.messages[index]),
-)
+    previous.messages.every(
+      (message, index) => message === next.messages[index],
+    ),
+);
 
-function Reasoning({ text, streaming }: { text: string; streaming: boolean }): React.JSX.Element {
-  const [open, setOpen] = useState(false)
-  const scrollRef = useRef<HTMLDivElement>(null)
+function Reasoning({
+  text,
+  streaming,
+}: {
+  text: string;
+  streaming: boolean;
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (!open || !streaming || !scrollRef.current) return
-    scrollRef.current.scrollTop = scrollRef.current.scrollHeight
-  }, [text, open, streaming])
-  const tail = text.length > 320 ? `…${text.slice(-320)}` : text
-  const steps = text.split('\n\n').filter((part) => part.trim()).length
+    if (!open || !streaming || !scrollRef.current) return;
+    scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+  }, [text, open, streaming]);
+  const tail = text.length > 320 ? `…${text.slice(-320)}` : text;
+  const steps = useMemo(
+    () => text.split("\n\n").filter((part) => part.trim()).length,
+    [text],
+  );
   return (
     <div className="mb-1.5" data-reasoning>
       <button
@@ -132,7 +156,11 @@ function Reasoning({ text, streaming }: { text: string; streaming: boolean }): R
         className="inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[12.5px] text-[var(--text-faint)] transition-colors hover:bg-[var(--bg-hover)] hover:text-[var(--text-muted)]"
       >
         {open ? <ChevronDown size={11} /> : <ChevronRight size={11} />}
-        {streaming ? 'Đang suy nghĩ…' : steps > 1 ? `Đã suy nghĩ · ${steps} lần` : 'Đã suy nghĩ'}
+        {streaming
+          ? "Đang suy nghĩ…"
+          : steps > 1
+            ? `Đã suy nghĩ · ${steps} lần`
+            : "Đã suy nghĩ"}
       </button>
       {open ? (
         <div
@@ -147,19 +175,19 @@ function Reasoning({ text, streaming }: { text: string; streaming: boolean }): R
         </div>
       ) : null}
     </div>
-  )
+  );
 }
 
 const ERROR_HINTS: Record<string, string> = {
-  E_AUTH: 'Không xác thực được provider. API key có thể sai hoặc đã hết hạn.',
-  E_RATE_LIMIT: 'Provider đang giới hạn tốc độ. Thử lại sau ít phút.',
-  E_CONFIG: 'Provider hoặc model chưa được cấu hình đúng.',
-  E_CONTEXT_OVERFLOW: 'Cuộc hội thoại vượt context window của model.',
-  E_NETWORK: 'Không kết nối được tới provider.',
-  E_PROVIDER: 'Provider trả về lỗi.',
-  E_TIMEOUT: 'Tác vụ vượt quá thời gian cho phép.',
-  E_PERMISSION: 'Thao tác bị từ chối bởi quyền hiện tại.',
-}
+  E_AUTH: "Không xác thực được provider. API key có thể sai hoặc đã hết hạn.",
+  E_RATE_LIMIT: "Provider đang giới hạn tốc độ. Thử lại sau ít phút.",
+  E_CONFIG: "Provider hoặc model chưa được cấu hình đúng.",
+  E_CONTEXT_OVERFLOW: "Cuộc hội thoại vượt context window của model.",
+  E_NETWORK: "Không kết nối được tới provider.",
+  E_PROVIDER: "Provider trả về lỗi.",
+  E_TIMEOUT: "Tác vụ vượt quá thời gian cho phép.",
+  E_PERMISSION: "Thao tác bị từ chối bởi quyền hiện tại.",
+};
 
 const AssistantMessage = memo(
   function AssistantMessage({
@@ -170,31 +198,36 @@ const AssistantMessage = memo(
     isLast,
     onRetry,
   }: {
-    message: Message
-    content: string
-    reasoning: string
-    streaming: boolean
-    isLast: boolean
-    onRetry: () => void
+    message: Message;
+    content: string;
+    reasoning: string;
+    streaming: boolean;
+    isLast: boolean;
+    onRetry: () => void;
   }): React.JSX.Element {
-    const toast = useAppStore((state) => state.toast)
-    const navigate = useAppStore((state) => state.navigate)
-    const displayContent = useMemo(() => stripInternalBlocks(content), [content])
-    const [copied, setCopied] = useState(false)
+    const toast = useAppStore((state) => state.toast);
+    const navigate = useAppStore((state) => state.navigate);
+    const displayContent = useMemo(
+      () => stripInternalBlocks(content),
+      [content],
+    );
+    const [copied, setCopied] = useState(false);
     const copy = async (): Promise<void> => {
       try {
-        await navigator.clipboard.writeText(displayContent)
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1500)
+        await navigator.clipboard.writeText(displayContent);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
       } catch {
-        toast({ level: 'warning', title: 'Không sao chép được' })
+        toast({ level: "warning", title: "Không sao chép được" });
       }
-    }
+    };
     return (
       <div className="message-virtual group flex gap-3 py-3">
         <NexusLogo className="mt-1 size-[17px] shrink-0 select-none text-[var(--text-muted)]" />
         <div className="min-w-0 flex-1">
-          {reasoning ? <Reasoning text={reasoning} streaming={streaming} /> : null}
+          {reasoning ? (
+            <Reasoning text={reasoning} streaming={streaming} />
+          ) : null}
           {displayContent ? (
             streaming ? (
               <div className="whitespace-pre-wrap break-words text-[14.5px] leading-[1.65] text-[var(--text)]">
@@ -231,12 +264,16 @@ const AssistantMessage = memo(
                 <div className="mt-0.5 break-words text-[12.5px] leading-relaxed text-[var(--text-muted)]">
                   {message.error.message}
                 </div>
-                {['E_AUTH', 'E_CONFIG', 'E_PROVIDER'].includes(message.error.code) ? (
+                {["E_AUTH", "E_CONFIG", "E_PROVIDER"].includes(
+                  message.error.code,
+                ) ? (
                   <Button
                     size="xs"
                     variant="secondary"
                     className="mt-2"
-                    onClick={() => navigate({ name: 'settings', section: 'models' })}
+                    onClick={() =>
+                      navigate({ name: "settings", section: "models" })
+                    }
                   >
                     Mở Cài đặt → Models
                   </Button>
@@ -246,7 +283,10 @@ const AssistantMessage = memo(
           ) : null}
           {!streaming ? (
             <div className="mt-1 flex items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-              <IconButton label={copied ? 'Đã sao chép' : 'Sao chép'} onClick={() => void copy()}>
+              <IconButton
+                label={copied ? "Đã sao chép" : "Sao chép"}
+                onClick={() => void copy()}
+              >
                 {copied ? <Check size={13} /> : <Copy size={13} />}
               </IconButton>
               {isLast ? (
@@ -258,7 +298,7 @@ const AssistantMessage = memo(
           ) : null}
         </div>
       </div>
-    )
+    );
   },
   (previous, next) =>
     previous.message === next.message &&
@@ -266,13 +306,13 @@ const AssistantMessage = memo(
     previous.reasoning === next.reasoning &&
     previous.streaming === next.streaming &&
     previous.isLast === next.isLast,
-)
+);
 
 interface RenderedMessage {
-  message: Message
-  content: string
-  reasoning: string
-  streaming: boolean
+  message: Message;
+  content: string;
+  reasoning: string;
+  streaming: boolean;
 }
 
 const UserMessage = memo(
@@ -282,20 +322,20 @@ const UserMessage = memo(
     onEdit,
     onRewind,
   }: {
-    message: Message
-    content: string
-    onEdit: () => void
-    onRewind?: () => void
+    message: Message;
+    content: string;
+    onEdit: () => void;
+    onRewind?: () => void;
   }): React.JSX.Element {
-    const toast = useAppStore((state) => state.toast)
+    const toast = useAppStore((state) => state.toast);
     const copy = async (): Promise<void> => {
       try {
-        await navigator.clipboard.writeText(content)
-        toast({ level: 'success', title: 'Đã sao chép tin nhắn' })
+        await navigator.clipboard.writeText(content);
+        toast({ level: "success", title: "Đã sao chép tin nhắn" });
       } catch {
-        toast({ level: 'warning', title: 'Không sao chép được' })
+        toast({ level: "warning", title: "Không sao chép được" });
       }
-    }
+    };
     return (
       <div className="message-virtual group py-2">
         <div className="flex justify-end">
@@ -305,9 +345,9 @@ const UserMessage = memo(
         </div>
         <div className="mt-1 flex items-center justify-end gap-0.5 text-[12px] font-medium text-[var(--text-faint)] opacity-0 transition-opacity group-hover:opacity-100">
           <span>
-            {new Date(message.createdAt).toLocaleTimeString('vi-VN', {
-              hour: '2-digit',
-              minute: '2-digit',
+            {new Date(message.createdAt).toLocaleTimeString("vi-VN", {
+              hour: "2-digit",
+              minute: "2-digit",
             })}
           </span>
           <IconButton label="Sao chép" onClick={() => void copy()}>
@@ -323,10 +363,11 @@ const UserMessage = memo(
           ) : null}
         </div>
       </div>
-    )
+    );
   },
-  (previous, next) => previous.message === next.message && previous.content === next.content,
-)
+  (previous, next) =>
+    previous.message === next.message && previous.content === next.content,
+);
 
 export function Conversation({
   sessionId,
@@ -337,181 +378,217 @@ export function Conversation({
   onEditPrompt,
   onRetry,
   onRewind,
+  onPickSuggestion,
 }: {
-  sessionId: string
-  messages: Message[]
-  streamingEnabled: boolean
-  task?: Task | null
-  taskDetail?: Detail | null
-  onEditPrompt: (prompt: string) => void
-  onRetry: (prompt: string) => void
-  onRewind?: (message: Message) => void
+  sessionId: string;
+  messages: Message[];
+  streamingEnabled: boolean;
+  task?: Task | null;
+  taskDetail?: Detail | null;
+  onEditPrompt: (prompt: string) => void;
+  onRetry: (prompt: string) => void;
+  onRewind?: (message: Message) => void;
+  onPickSuggestion?: (prompt: string) => void;
 }): React.JSX.Element {
-  const live = useAppStore((state) => state.live)
-  const commandLog = useAppStore((state) => state.commandLog)
-  const commands = commandLog.filter((entry) => entry.sessionId === sessionId)
-  const clearLive = useAppStore((state) => state.clearLive)
-  const scrollRef = useRef<HTMLDivElement>(null)
-  const contentRef = useRef<HTMLDivElement>(null)
-  const stickToBottom = useRef(true)
-  const [atBottom, setAtBottom] = useState(true)
+  const live = useAppStore((state) => state.live);
+  const commandLog = useAppStore((state) => state.commandLog);
+  const commands = useMemo(
+    () => commandLog.filter((entry) => entry.sessionId === sessionId),
+    [commandLog, sessionId],
+  );
+  const clearLive = useAppStore((state) => state.clearLive);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
+  const stickToBottom = useRef(true);
+  const [atBottom, setAtBottom] = useState(true);
+  const atBottomRef = useRef(true);
 
   const liveForSession = useMemo(
     () => Object.values(live).filter((entry) => entry.sessionId === sessionId),
     [live, sessionId],
-  )
+  );
 
   useEffect(() => {
     for (const entry of liveForSession) {
-      const persisted = messages.find((message) => message.id === entry.messageId)
-      if (persisted && persisted.status !== 'streaming' && persisted.content) {
-        clearLive(entry.messageId)
+      const persisted = messages.find(
+        (message) => message.id === entry.messageId,
+      );
+      if (persisted && persisted.status !== "streaming" && persisted.content) {
+        clearLive(entry.messageId);
       }
     }
-  }, [clearLive, liveForSession, messages])
+  }, [clearLive, liveForSession, messages]);
 
-  const rendered = useMemo(() => {
+  // Phần tĩnh (lọc + map từ messages) chỉ tính lại khi messages đổi — không phải mỗi token.
+  const baseRendered = useMemo<RenderedMessage[]>(() => {
     const isPlaceholder = (content: string): boolean =>
       /^(Mô hình chỉ trả về phần suy luận|Model không trả về nội dung|Model trả về phản hồi rỗng)/.test(
         content.trim(),
-      )
+      );
     const visible = messages.filter((message) => {
-      if (message.role === 'system') return false
+      if (message.role === "system") return false;
       if (
-        message.role === 'assistant' &&
+        message.role === "assistant" &&
         !message.content.trim() &&
         !message.error &&
-        message.status !== 'streaming' &&
-        !(message.reasoning ?? '').trim()
+        message.status !== "streaming" &&
+        !(message.reasoning ?? "").trim()
       ) {
-        return false
+        return false;
       }
-      if (message.role === 'assistant' && isPlaceholder(message.content)) return false
-      return true
-    })
-    const mapped: RenderedMessage[] = visible.map((message) => {
-      const liveEntry = live[message.id]
+      if (message.role === "assistant" && isPlaceholder(message.content))
+        return false;
+      return true;
+    });
+    return visible.map((message) => ({
+      message,
+      content: message.content,
+      reasoning: message.reasoning ?? "",
+      streaming: message.status === "streaming",
+    }));
+  }, [messages]);
+
+  // Chỉ overlay phần live (thay đổi mỗi token) lên base đã cache.
+  const rendered = useMemo(() => {
+    const mapped: RenderedMessage[] = baseRendered.map((entry) => {
+      const liveEntry = live[entry.message.id];
+      if (!liveEntry) return entry;
       return {
-        message,
-        content: liveEntry?.content ?? message.content,
-        reasoning: liveEntry?.reasoning ?? message.reasoning ?? '',
-        streaming: liveEntry ? true : message.status === 'streaming',
-      }
-    })
+        message: entry.message,
+        content: liveEntry.content,
+        reasoning: liveEntry.reasoning,
+        streaming: true,
+      };
+    });
     for (const entry of liveForSession) {
-      if (!visible.some((message) => message.id === entry.messageId)) {
+      if (!baseRendered.some((item) => item.message.id === entry.messageId)) {
         mapped.push({
           message: {
             id: entry.messageId,
             sessionId,
-            role: 'assistant',
-            content: '',
-            status: 'streaming',
+            role: "assistant",
+            content: "",
+            status: "streaming",
             createdAt: entry.startedAt,
           },
           content: entry.content,
           reasoning: entry.reasoning,
           streaming: true,
-        })
+        });
       }
     }
-    const merged: RenderedMessage[] = []
+    const merged: RenderedMessage[] = [];
     for (const entry of mapped) {
-      const previous = merged[merged.length - 1]
-      if (entry.message.role === 'assistant' && previous?.message.role === 'assistant') {
-        const reasoning = [previous.reasoning, entry.reasoning].filter((part) => part.trim())
-        const content = [previous.content, entry.content].filter((part) => part.trim())
+      const previous = merged[merged.length - 1];
+      if (
+        entry.message.role === "assistant" &&
+        previous?.message.role === "assistant"
+      ) {
+        const reasoning = [previous.reasoning, entry.reasoning].filter((part) =>
+          part.trim(),
+        );
+        const content = [previous.content, entry.content].filter((part) =>
+          part.trim(),
+        );
         merged[merged.length - 1] = {
           message: previous.message,
-          content: content.join('\n\n'),
-          reasoning: reasoning.join('\n\n'),
+          content: content.join("\n\n"),
+          reasoning: reasoning.join("\n\n"),
           streaming: previous.streaming || entry.streaming,
-        }
-        continue
+        };
+        continue;
       }
-      merged.push(entry)
+      merged.push(entry);
     }
-    return merged
-  }, [live, liveForSession, messages, sessionId])
+    return merged;
+  }, [baseRendered, live, liveForSession, sessionId]);
 
   const toolRuns = useMemo(() => {
-    const runs = new Map<number, Message[]>()
-    let index = 0
+    const runs = new Map<number, Message[]>();
+    let index = 0;
     while (index < rendered.length) {
-      const current = rendered[index]
-      if (current?.message.role === 'tool') {
-        const run: Message[] = [current.message]
-        let next = index + 1
-        while (next < rendered.length && rendered[next]?.message.role === 'tool') {
-          const entry = rendered[next]
-          if (entry) run.push(entry.message)
-          next += 1
+      const current = rendered[index];
+      if (current?.message.role === "tool") {
+        const run: Message[] = [current.message];
+        let next = index + 1;
+        while (
+          next < rendered.length &&
+          rendered[next]?.message.role === "tool"
+        ) {
+          const entry = rendered[next];
+          if (entry) run.push(entry.message);
+          next += 1;
         }
-        runs.set(index, run)
-        index = next
-        continue
+        runs.set(index, run);
+        index = next;
+        continue;
       }
-      index += 1
+      index += 1;
     }
-    return runs
-  }, [rendered])
+    return runs;
+  }, [rendered]);
 
   const lastAssistantIndex = useMemo(() => {
     for (let index = rendered.length - 1; index >= 0; index -= 1) {
-      if (rendered[index]?.message.role === 'assistant') return index
+      if (rendered[index]?.message.role === "assistant") return index;
     }
-    return -1
-  }, [rendered])
+    return -1;
+  }, [rendered]);
 
-  const currentTask = taskDetail?.task ?? task ?? null
-  const running = Boolean(streamingEnabled && currentTask && RUNNING_STATES.has(currentTask.state))
+  const currentTask = taskDetail?.task ?? task ?? null;
+  const running = Boolean(
+    streamingEnabled && currentTask && RUNNING_STATES.has(currentTask.state),
+  );
 
   useEffect(() => {
-    const scroller = scrollRef.current
-    const content = contentRef.current
-    if (!scroller || !content) return
+    const scroller = scrollRef.current;
+    const content = contentRef.current;
+    if (!scroller || !content) return;
     const pin = (): void => {
-      if (stickToBottom.current) scroller.scrollTop = scroller.scrollHeight
-    }
-    const observer = new ResizeObserver(pin)
-    observer.observe(content)
-    pin()
-    return () => observer.disconnect()
-  }, [])
+      if (stickToBottom.current) scroller.scrollTop = scroller.scrollHeight;
+    };
+    const observer = new ResizeObserver(pin);
+    observer.observe(content);
+    pin();
+    return () => observer.disconnect();
+  }, []);
 
   // Virtualize danh sách message rows: DOM chỉ giữ vài row nhìn thấy — giảm mount/paint với hội thoại dài.
   const virtualizer = useVirtualizer({
     count: rendered.length,
     getScrollElement: () => scrollRef.current,
-    estimateSize: (index) => (rendered[index]?.message.role === 'user' ? 84 : 160),
+    estimateSize: (index) =>
+      rendered[index]?.message.role === "user" ? 84 : 160,
     overscan: 6,
-  })
-  const virtualItems = virtualizer.getVirtualItems()
+  });
+  const virtualItems = virtualizer.getVirtualItems();
+
+  const lastContentLength = rendered[rendered.length - 1]?.content.length;
 
   useEffect(() => {
-    const element = scrollRef.current
-    if (!element || !stickToBottom.current) return
+    const element = scrollRef.current;
+    if (!element || !stickToBottom.current) return;
+    // Chỉ pin 1 lần mỗi commit bằng rAF — không thêm setTimeout 140ms vì mỗi token
+    // sẽ tạo thêm 1 lần ép layout (đọc scrollHeight) gây giật khi stream.
     const frame = requestAnimationFrame(() => {
-      element.scrollTop = element.scrollHeight
-    })
-    const timer = setTimeout(() => {
-      if (stickToBottom.current) element.scrollTop = element.scrollHeight
-    }, 140)
-    return () => {
-      cancelAnimationFrame(frame)
-      clearTimeout(timer)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rendered.length, rendered[rendered.length - 1]?.content.length, running, currentTask?.plan])
+      if (stickToBottom.current) element.scrollTop = element.scrollHeight;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [rendered.length, lastContentLength, running, currentTask?.plan]);
 
   return (
     <div
       ref={scrollRef}
       onScroll={(event) => {
-        const element = event.currentTarget
-        const distance = element.scrollHeight - element.scrollTop - element.clientHeight
-        stickToBottom.current = distance < 120
-        setAtBottom(distance < 120)
+        const element = event.currentTarget;
+        const distance =
+          element.scrollHeight - element.scrollTop - element.clientHeight;
+        stickToBottom.current = distance < 120;
+        const next = distance < 120;
+        if (atBottomRef.current !== next) {
+          atBottomRef.current = next;
+          setAtBottom(next);
+        }
       }}
       className="scroll-gutter min-h-0 flex-1 overflow-y-auto"
     >
@@ -521,29 +598,41 @@ export function Conversation({
       />
       <div className="mx-auto w-full max-w-[720px] px-5 pb-4 pt-1">
         {rendered.length === 0 ? (
-          <div className="flex flex-col items-center justify-center px-6 py-24 text-center">
-            <h2 className="text-[15px] font-normal leading-tight text-[var(--text-muted)]">
-              Bắt đầu cuộc trò chuyện
-            </h2>
+          // Empty chat gọn kiểu ChatGPT: chỉ dãy gợi ý nhỏ, không logo/tiêu đề.
+          <div className="flex flex-col items-center justify-center px-6 py-16 text-center">
+            <div className="flex w-full max-w-[560px] flex-wrap items-center justify-center gap-2">
+              {STARTER_PROMPTS.map((prompt) => (
+                <button
+                  key={prompt}
+                  type="button"
+                  onClick={() => onPickSuggestion?.(prompt)}
+                  className="rounded-full border border-[var(--border)] bg-[var(--bg-surface)] px-3 py-1.5 text-[12px] leading-snug text-[var(--text-muted)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-hover)] hover:text-[var(--text)]"
+                >
+                  {prompt}
+                </button>
+              ))}
+            </div>
           </div>
         ) : (
           <div
             ref={contentRef}
-            style={{ height: virtualizer.getTotalSize(), position: 'relative' }}
+            style={{ height: virtualizer.getTotalSize(), position: "relative" }}
           >
             {virtualItems.map((virtualRow) => {
-              const index = virtualRow.index
-              const entry = rendered[index]
-              if (!entry) return null
+              const index = virtualRow.index;
+              const entry = rendered[index];
+              if (!entry) return null;
               const row =
-                entry.message.role === 'user' ? (
+                entry.message.role === "user" ? (
                   <UserMessage
                     message={entry.message}
                     content={entry.content}
                     onEdit={() => onEditPrompt(entry.content)}
-                    {...(onRewind ? { onRewind: () => onRewind(entry.message) } : {})}
+                    {...(onRewind
+                      ? { onRewind: () => onRewind(entry.message) }
+                      : {})}
                   />
-                ) : entry.message.role === 'tool' ? (
+                ) : entry.message.role === "tool" ? (
                   toolRuns.get(index) ? (
                     <ToolGroup messages={toolRuns.get(index) as Message[]} />
                   ) : null
@@ -557,11 +646,11 @@ export function Conversation({
                     onRetry={() => {
                       const previousUser = [...rendered.slice(0, index)]
                         .reverse()
-                        .find((item) => item.message.role === 'user')
-                      if (previousUser) onRetry(previousUser.content)
+                        .find((item) => item.message.role === "user");
+                      if (previousUser) onRetry(previousUser.content);
                     }}
                   />
-                )
+                );
               return (
                 <div
                   key={entry.message.id}
@@ -572,7 +661,7 @@ export function Conversation({
                 >
                   {row}
                 </div>
-              )
+              );
             })}
           </div>
         )}
@@ -590,14 +679,16 @@ export function Conversation({
                   ›
                 </span>
                 <div className="min-w-0 flex-1">
-                  <div className="font-mono text-[12.5px] text-[var(--text)]">{entry.command}</div>
+                  <div className="font-mono text-[12.5px] text-[var(--text)]">
+                    {entry.command}
+                  </div>
                   <div
                     className={`mt-0.5 text-[12.5px] ${
-                      entry.level === 'error'
-                        ? 'text-[var(--danger)]'
-                        : entry.level === 'warning'
-                          ? 'text-[var(--warning)]'
-                          : 'text-[var(--text-muted)]'
+                      entry.level === "error"
+                        ? "text-[var(--danger)]"
+                        : entry.level === "warning"
+                          ? "text-[var(--warning)]"
+                          : "text-[var(--text-muted)]"
                     }`}
                   >
                     {entry.title}
@@ -629,11 +720,15 @@ export function Conversation({
             <button
               type="button"
               onClick={() => {
-                const element = scrollRef.current
-                if (!element) return
-                stickToBottom.current = true
-                setAtBottom(true)
-                element.scrollTo({ top: element.scrollHeight, behavior: 'smooth' })
+                const element = scrollRef.current;
+                if (!element) return;
+                stickToBottom.current = true;
+                atBottomRef.current = true;
+                setAtBottom(true);
+                element.scrollTo({
+                  top: element.scrollHeight,
+                  behavior: "smooth",
+                });
               }}
               className="pointer-events-auto flex h-7 items-center gap-1 rounded-full border border-[var(--border)] bg-[var(--bg-elevated)] px-2.5 text-[11.5px] text-[var(--text-muted)] shadow-[var(--shadow-soft)] transition-colors hover:text-[var(--text)]"
             >
@@ -646,5 +741,5 @@ export function Conversation({
         <div className="h-2" />
       </div>
     </div>
-  )
+  );
 }

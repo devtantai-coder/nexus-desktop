@@ -1,22 +1,22 @@
 # NEXUS Desktop
 
-**Premium AI Coding Agent Desktop** — TypeScript UI + TypeScript core.
+**Premium AI Coding Agent Desktop** — React UI + Rust core (Tauri 2 or Electron shell).
 
 > Think. Plan. Code. Review. Build.
 
-NEXUS Desktop is a local-first AI development environment. The renderer is React/TypeScript; every
-piece of processing logic — persistence, providers, agent runtime, tools, workspace sandbox, git,
-PTY terminals, orchestration and usage accounting — lives in the TypeScript core package
-(`packages/core`), loaded in-process inside the Electron main process.
+NEXUS Desktop is a local-first AI development environment. The renderer is React/TypeScript; the
+core (persistence, providers, agent runtime, tools, workspace sandbox, git, PTY terminals,
+orchestration and usage accounting) is a Rust crate (`rust-core/nexus-core`) linked in-process.
+Two shells are available: **Tauri 2** (`src-tauri/`, preferred) and **Electron** (legacy, loads
+the Rust core via FFI/sidecar with a TypeScript fallback).
 
 ## Architecture at a glance
 
 ```
-React 19 + TS renderer  ──contextBridge──▶  Electron main (TS shell)
-                                                  │ JSON-RPC (stdio)
-                                                  ▼
-                                        @nexus/core (TypeScript)
-                                        node:sqlite · fetch · tools
+React 19 + TS renderer  ──window.nexus──▶  Tauri 2 (Rust)  ──▶  nexus-core (in-process)
+                              │ legacy: Electron main ──FFI/sidecar──▶  nexus-core
+                              ▼
+                     rusqlite · fetch · tools · git · PTY
 ```
 
 The Electron main process owns window/menu/dialog/notification OS integration, the typed IPC
@@ -33,6 +33,7 @@ allowlist and the core itself. The renderer never touches Node or files directly
 | Providers: OpenAI, Anthropic, Gemini, DeepSeek, OpenRouter, Groq, Mistral, xAI, Together, Fireworks, Perplexity, Cohere, Qwen, Moonshot/Kimi, Z.ai/GLM, MiniMax, Cerebras, DeepInfra, GitHub Models, Azure OpenAI, Ollama/LM Studio/llama.cpp/vLLM | working    |
 | Agent runtime: unbounded plan-first loop, auto-continuation, retries, duplicate-call guard, approvals, resume                                                                                                                                      | working    |
 | Deep coding: repo map, symbol search, batch reads, context budgeting, task undo, persistent approvals                                                                                                                                              | working    |
+| Persistent project index: incremental symbol/import index in `file_index`, reused across restarts                                                                                                                                                  | working    |
 | Subagents: isolated delegated tasks; parallel fan-out up to 4; nesting/delegation guards                                                                                                                                                           | working    |
 | Automatic verification: typecheck/build after edits, self-correct on failure, completion gate                                                                                                                                                      | working    |
 | Independent review subagent before completion (toggleable)                                                                                                                                                                                         | working    |
@@ -71,6 +72,7 @@ apps/desktop/          Electron main, preload and React renderer (TypeScript)
 packages/shared/       IPC contract, Zod schemas, domain types, events, error taxonomy
 packages/core/         TypeScript backend: store, workspace, git, terminal, providers, tools,
                        agent, MCP — bundled into the Electron main process
+rust-core/             Rust sidecar (nexus-core): JSON-RPC over stdio, incremental core port
 docs/                  architecture, schema, security and design specs
 tests/e2e/             Playwright Electron tests
 ```
@@ -82,6 +84,7 @@ tests/e2e/             Playwright Electron tests
 - [Security plan](docs/SECURITY_PLAN.md)
 - [Database schema](docs/DATABASE_SCHEMA.md)
 - [UI design spec](docs/UI_DESIGN_SPEC.md)
+- [Performance notes](docs/PERFORMANCE.md)
 
 ## License
 

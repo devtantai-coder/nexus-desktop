@@ -7,3 +7,9 @@ dist/
 *.swp
 *.kate-swp
 .DS_Store
+rust-core/target/
+src-tauri/target/
+src-tauri/gen/
+secrets.key
+.nexus/
+.tmpbuild/

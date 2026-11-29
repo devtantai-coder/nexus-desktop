@@ -1,167 +1,184 @@
-import type React from 'react'
-import { useMemo, useState } from 'react'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Check, Plus, Search, Trash2 } from 'lucide-react'
-import { api, qk, useAppStore } from '../kernel'
+import type React from "react";
+import { useMemo, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Check, Plus, Search, Trash2 } from "lucide-react";
+import { api, qk, useAppStore } from "../kernel";
 
 interface CatalogEntry {
-  id: string
-  name: string
-  blurb: string
-  category: string
-  command: string
-  args: string[]
+  id: string;
+  name: string;
+  blurb: string;
+  category: string;
+  command: string;
+  args: string[];
 }
 
 // Catalog gọn: các MCP server phổ biến, cài bằng một cú nhấp như Plugins của Codex.
 const CATALOG: CatalogEntry[] = [
   {
-    id: 'filesystem',
-    name: 'Filesystem',
-    blurb: 'Read and edit files in allowed folders',
-    category: 'Developer Tools',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-filesystem', '.'],
+    id: "filesystem",
+    name: "Filesystem",
+    blurb: "Read and edit files in allowed folders",
+    category: "Developer Tools",
+    command: "npx",
+    args: ["-y", "@modelcontextprotocol/server-filesystem", "."],
   },
   {
-    id: 'github',
-    name: 'GitHub',
-    blurb: 'Issues, pull requests and code search',
-    category: 'Developer Tools',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-github'],
+    id: "github",
+    name: "GitHub",
+    blurb: "Issues, pull requests and code search",
+    category: "Developer Tools",
+    command: "npx",
+    args: ["-y", "@modelcontextprotocol/server-github"],
   },
   {
-    id: 'memory',
-    name: 'Memory',
-    blurb: 'Persistent knowledge graph for the agent',
-    category: 'Developer Tools',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-memory'],
+    id: "memory",
+    name: "Memory",
+    blurb: "Persistent knowledge graph for the agent",
+    category: "Developer Tools",
+    command: "npx",
+    args: ["-y", "@modelcontextprotocol/server-memory"],
   },
   {
-    id: 'fetch',
-    name: 'Fetch',
-    blurb: 'Fetch and convert web pages to markdown',
-    category: 'Research',
-    command: 'uvx',
-    args: ['mcp-server-fetch'],
+    id: "fetch",
+    name: "Fetch",
+    blurb: "Fetch and convert web pages to markdown",
+    category: "Research",
+    command: "uvx",
+    args: ["mcp-server-fetch"],
   },
   {
-    id: 'puppeteer',
-    name: 'Puppeteer',
-    blurb: 'Control a headless browser',
-    category: 'Developer Tools',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-puppeteer'],
+    id: "puppeteer",
+    name: "Puppeteer",
+    blurb: "Control a headless browser",
+    category: "Developer Tools",
+    command: "npx",
+    args: ["-y", "@modelcontextprotocol/server-puppeteer"],
   },
   {
-    id: 'postgres',
-    name: 'Postgres',
-    blurb: 'Query PostgreSQL databases',
-    category: 'Data & Analytics',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-postgres'],
+    id: "postgres",
+    name: "Postgres",
+    blurb: "Query PostgreSQL databases",
+    category: "Data & Analytics",
+    command: "npx",
+    args: ["-y", "@modelcontextprotocol/server-postgres"],
   },
   {
-    id: 'slack',
-    name: 'Slack',
-    blurb: 'Read and manage Slack',
-    category: 'Communication',
-    command: 'npx',
-    args: ['-y', '@modelcontextprotocol/server-slack'],
+    id: "slack",
+    name: "Slack",
+    blurb: "Read and manage Slack",
+    category: "Communication",
+    command: "npx",
+    args: ["-y", "@modelcontextprotocol/server-slack"],
   },
   {
-    id: 'notion',
-    name: 'Notion',
-    blurb: 'Search and edit Notion pages',
-    category: 'Productivity',
-    command: 'npx',
-    args: ['-y', 'mcp-notion-server'],
+    id: "notion",
+    name: "Notion",
+    blurb: "Search and edit Notion pages",
+    category: "Productivity",
+    command: "npx",
+    args: ["-y", "mcp-notion-server"],
   },
-]
+];
 
 interface ServerConfig {
-  id: string
-  name?: string
-  command: string
-  args?: string[]
-  enabled?: boolean
+  id: string;
+  name?: string;
+  command: string;
+  args?: string[];
+  enabled?: boolean;
 }
 
 function readServers(all: Record<string, unknown>): ServerConfig[] {
-  const raw = all['mcp.servers']
-  return Array.isArray(raw) ? (raw as ServerConfig[]) : []
+  const raw = all["mcp.servers"];
+  return Array.isArray(raw) ? (raw as ServerConfig[]) : [];
 }
 
 export function PluginsPage(): React.JSX.Element {
-  const queryClient = useQueryClient()
-  const toast = useAppStore((state) => state.toast)
-  const [search, setSearch] = useState('')
+  const queryClient = useQueryClient();
+  const toast = useAppStore((state) => state.toast);
+  const [search, setSearch] = useState("");
 
   const { data: installed = [] } = useQuery({
-    queryKey: ['settings', 'mcp.servers'],
-    queryFn: async () => readServers((await api.settings.all()) as Record<string, unknown>),
+    queryKey: ["settings", "mcp.servers"],
+    queryFn: async () =>
+      readServers((await api.settings.all()) as Record<string, unknown>),
     staleTime: 5_000,
-  })
+  });
   const { data: live = [] } = useQuery({
     queryKey: qk.mcpServers,
     queryFn: () => api.mcp.servers(),
     staleTime: 5_000,
-  })
+  });
 
-  const installedIds = useMemo(() => new Set(installed.map((server) => server.id)), [installed])
-  const liveById = useMemo(() => new Map(live.map((server) => [server.id, server])), [live])
+  const installedIds = useMemo(
+    () => new Set(installed.map((server) => server.id)),
+    [installed],
+  );
+  const liveById = useMemo(
+    () => new Map(live.map((server) => [server.id, server])),
+    [live],
+  );
 
   const filtered = useMemo(() => {
-    const needle = search.trim().toLowerCase()
-    if (!needle) return CATALOG
+    const needle = search.trim().toLowerCase();
+    if (!needle) return CATALOG;
     return CATALOG.filter(
       (entry) =>
         entry.name.toLowerCase().includes(needle) ||
         entry.blurb.toLowerCase().includes(needle) ||
         entry.category.toLowerCase().includes(needle),
-    )
-  }, [search])
+    );
+  }, [search]);
 
   const grouped = useMemo(() => {
-    const buckets = new Map<string, CatalogEntry[]>()
+    const buckets = new Map<string, CatalogEntry[]>();
     for (const entry of filtered) {
-      const list = buckets.get(entry.category)
-      if (list) list.push(entry)
-      else buckets.set(entry.category, [entry])
+      const list = buckets.get(entry.category);
+      if (list) list.push(entry);
+      else buckets.set(entry.category, [entry]);
     }
-    return [...buckets.entries()]
-  }, [filtered])
+    return [...buckets.entries()];
+  }, [filtered]);
 
   const install = async (entry: CatalogEntry): Promise<void> => {
     try {
       const next: ServerConfig[] = [
         ...installed.filter((server) => server.id !== entry.id),
-        { id: entry.id, name: entry.name, command: entry.command, args: entry.args, enabled: true },
-      ]
-      await api.settings.set('mcp.servers', next)
-      await api.mcp.restart()
-      await queryClient.invalidateQueries({ queryKey: ['settings', 'mcp.servers'] })
-      await queryClient.invalidateQueries({ queryKey: qk.mcpServers })
-      toast({ level: 'success', title: `Đã cài ${entry.name}` })
+        {
+          id: entry.id,
+          name: entry.name,
+          command: entry.command,
+          args: entry.args,
+          enabled: true,
+        },
+      ];
+      await api.settings.set("mcp.servers", next);
+      await api.mcp.restart();
+      await queryClient.invalidateQueries({
+        queryKey: ["settings", "mcp.servers"],
+      });
+      await queryClient.invalidateQueries({ queryKey: qk.mcpServers });
+      toast({ level: "success", title: `Đã cài ${entry.name}` });
     } catch (error) {
       toast({
-        level: 'error',
+        level: "error",
         title: `Không cài được ${entry.name}`,
         body: (error as Error).message,
-      })
+      });
     }
-  }
+  };
 
   const remove = async (entry: CatalogEntry): Promise<void> => {
-    const next = installed.filter((server) => server.id !== entry.id)
-    await api.settings.set('mcp.servers', next)
-    await api.mcp.restart()
-    await queryClient.invalidateQueries({ queryKey: ['settings', 'mcp.servers'] })
-    await queryClient.invalidateQueries({ queryKey: qk.mcpServers })
-    toast({ level: 'success', title: `Đã gỡ ${entry.name}` })
-  }
+    const next = installed.filter((server) => server.id !== entry.id);
+    await api.settings.set("mcp.servers", next);
+    await api.mcp.restart();
+    await queryClient.invalidateQueries({
+      queryKey: ["settings", "mcp.servers"],
+    });
+    await queryClient.invalidateQueries({ queryKey: qk.mcpServers });
+    toast({ level: "success", title: `Đã gỡ ${entry.name}` });
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -185,11 +202,13 @@ export function PluginsPage(): React.JSX.Element {
         </p>
         {grouped.map(([category, entries]) => (
           <section key={category} className="mb-4">
-            <h2 className="mb-1.5 text-[14px] font-medium text-[var(--text-faint)]">{category}</h2>
+            <h2 className="mb-1.5 text-[14px] font-medium text-[var(--text-faint)]">
+              {category}
+            </h2>
             <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
               {entries.map((entry) => {
-                const isInstalled = installedIds.has(entry.id)
-                const status = liveById.get(entry.id)
+                const isInstalled = installedIds.has(entry.id);
+                const status = liveById.get(entry.id);
                 return (
                   <div
                     key={entry.id}
@@ -204,7 +223,7 @@ export function PluginsPage(): React.JSX.Element {
                           <span className="shrink-0 text-[11.5px] text-[var(--text-faint)]">
                             {status?.status.running
                               ? `running · ${status.status.tools ?? 0} tools`
-                              : 'installed'}
+                              : "installed"}
                           </span>
                         ) : null}
                       </div>
@@ -233,15 +252,18 @@ export function PluginsPage(): React.JSX.Element {
                       </button>
                     )}
                     {isInstalled ? (
-                      <Check size={15} className="shrink-0 text-[var(--success)]" />
+                      <Check
+                        size={15}
+                        className="shrink-0 text-[var(--success)]"
+                      />
                     ) : null}
                   </div>
-                )
+                );
               })}
             </div>
           </section>
         ))}
       </div>
     </div>
-  )
+  );
 }
