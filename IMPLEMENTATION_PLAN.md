@@ -42,18 +42,18 @@ Interface tối thiểu (mô tả, chưa code):
 
 ```ts
 interface DomainModule {
-  id: string
-  label: string
-  platforms: Array<'linux' | 'darwin' | 'win32'>
-  tools: ToolMetadata[] // id, name, domain, executable, version, capabilities, ...
-  detect(ctx: DomainContext): DomainMatch[]
-  plan(ctx: DomainContext): DependencyPlan
-  project(ctx: DomainContext, input: ProjectInput): ProjectResult
-  build(ctx: DomainContext, input: BuildInput): BuildResult
-  test(ctx: DomainContext, input: TestInput): TestResult
-  simulate?(ctx: DomainContext, input: SimulationInput): SimulationResult
-  debug?(ctx: DomainContext, input: DebugInput): DebugResult
-  report(ctx: DomainContext): Report
+  id: string;
+  label: string;
+  platforms: Array<"linux" | "darwin" | "win32">;
+  tools: ToolMetadata[]; // id, name, domain, executable, version, capabilities, ...
+  detect(ctx: DomainContext): DomainMatch[];
+  plan(ctx: DomainContext): DependencyPlan;
+  project(ctx: DomainContext, input: ProjectInput): ProjectResult;
+  build(ctx: DomainContext, input: BuildInput): BuildResult;
+  test(ctx: DomainContext, input: TestInput): TestResult;
+  simulate?(ctx: DomainContext, input: SimulationInput): SimulationResult;
+  debug?(ctx: DomainContext, input: DebugInput): DebugResult;
+  report(ctx: DomainContext): Report;
 }
 ```
 
@@ -128,11 +128,13 @@ Nếu một cổng đỏ: dừng, sửa, chạy lại; không chuyển bước. 
 - Bước 2 (Domain Engine + Tool metadata) — DONE: `packages/core/src/domain/{types,registry,environment,dependency,runner,build,test,simulation,debug,project,artifacts}.ts`, adapter `packages/core/src/domains/{web,systems,aiml,database,devops,security,embedded,game,mobile,desktop}/index.ts`, 8 IPC channel `domain.*`, UI `pages/DomainPage.tsx` + route `domain` + rail button.
 - Bước 3 (Dependency Manager) — DONE: plan/approve/verify/log + **auto-rollback khi verify-after-install fail** (gồm audit log action=`rollback`). Rollback derive tự động cho apt/pip(user)/uv/npm-g (`domain/rollback.ts`); manager khác (cargo/flatpak/dnf…) còn null — không đoán. requires-root → manual command + rollbackCommand ghi trong log. 3 unit tests; tool metadata 16 field.
 - Bước 4 — DONE mức adapter cho cả 10 domain ưu tiên. IMPLEMENTED+TESTED (lệnh thật): Web, Systems, AI/ML, Database (node:sqlite: schema apply + `widgets=3`), DevOps (`docker compose config --quiet` exit 0 + YAML strict parse), Cybersecurity (`nmap -Pn -p 18766 127.0.0.1` exit 0, loopback authorized-only), Desktop/OS (Qt 6 Widgets: cmake build + `QT_QPA_PLATFORM=offscreen ctest` → passed). PARTIAL/REQUIRES INSTALL (honest fail, không fake): Embedded (pio platform có, toolchain `~/.platformio/packages` trống → build/test trả `requires-toolchain-install`, cần xác nhận trước khi tải), Game (scaffold Godot 4 thật; test trả `requires-install` vì godot không có PATH), Mobile (scaffold Android thật; adb/SDK MISSING; iOS trên Linux = UNSUPPORTED).
-- Bước 6 — Universal Workspace cơ bản DONE (Domain Explorer 10 domain data-driven, tools, dependency manager, build/test center, ô Detect domain chọn domain từ prompt). 14 workspace chuyên sâu chưa có.
-- Bước 5 — ĐÃ BẮT ĐẦU (deterministic, honest): `domain/intent.ts` phân loại prompt EN/VI + workspace markers → top domain (confidence, reasons); `AgentRuntime` emit event `domain.selected` khi task start và chèn "Domain hint" vào system prompt khi confidence ≥0.5; IPC `domain.intent` (+`api.domain.intent`); Universal Workspace có ô Detect domain. **Tool selection theo capability**: `domain/capabilities.ts` map 54 builtin tools + affinity của 10 domain; `filterTools` re-rank (KHÔNG pruning) để tool hợp domain vào budget trước; contextUsage + runTask đều dùng selectedDomain. CHƯA LÀM: provider-based classifier (cần provider thật để probe), `domain.action` chạy qua subagent chuyên môn theo domain.
-- Kiểm chứng: 64 unit tests pass (8 domain + 5 intent + 3 rollback + 3 capabilities), 12/12 E2E pass (Universal Workspace tạo/build/test project thật trên 4 domain: Web/Systems/AI-ML/Desktop-Qt, 17.3s; kèm assert `domain.intent` → aiml), typecheck/lint/build exit 0. countTests đã hỗ trợ output pytest (`N passed`) và ctest (`tests passed, N tests failed out of M`).
+- Bước 6 — Universal Workspace + 14 workspace chuyên sâu DONE: `pages/DomainPage.tsx` là hub điều hướng theo `route.section` + ô "Detect & mở workspace" (gọi `domain.intent` rồi tự mở đúng workspace); `components/workspaces/` có `registry.ts` (Overview + 10 domain + 4 trung tâm Build/Debug/Simulation/Dependency Manager), `shared.tsx` (hook `useDomainWorkspace`, `ProjectRunner`, `DependencyPanel`, `ToolTable`, `ResultPanel`, `DomainSelect`), `DomainWorkspace.tsx` (generic), `domains.tsx` (10 wrapper), `centers.tsx` (4 trung tâm), `OverviewWorkspace.tsx` (giữ hợp đồng E2E cũ). Mỗi workspace gọi IPC thật (`domain.list/tools/environment/action/dependency`), không trang rỗng; trung tâm Build/Debug/Simulation dùng chung `ProjectRunner`/`ResultPanel`, Dependency Manager có audit log. Chiều sâu: `ToolTable` hiển thị đủ metadata (capabilities/permissions/install guide), `ResultPanel` chi tiết command/duration/timedOut/artifacts/simulator/adapter + render `DomainReport` có cấu trúc, `DetectPanel` gọi `domain.detect` theo project đang mở, `ProjectRunner` liệt kê file sinh ra + **build profile** (systems/desktop: Debug/Release, adapter honor `profile` qua `-DCMAKE_BUILD_TYPE`), header mỗi domain tóm tắt `available/total tools` + platforms + danh sách tool thiếu (warning, cài có xác nhận). E2E mới `specialized workspaces render real domain and center panels` (detect→mở AI/ML + assert Project detection/caps + Systems build profile + điều hướng 4 trung tâm) + E2E cũ `universal workspace` đều xanh (14/14).
+- Tối ưu: bỏ `INEFFECTIVE_DYNAMIC_IMPORT` (agent.ts dùng static import `GitEngine` thay vì `await import("./git.ts")`; git.ts không import agent.ts nên không tạo cycle) — build không còn cảnh báo.
+- Bước 5 — ĐÃ BẮT ĐẦU (deterministic, honest): `domain/intent.ts` phân loại prompt EN/VI + workspace markers → top domain (confidence, reasons); `AgentRuntime` emit event `domain.selected` khi task start và chèn "Domain hint" vào system prompt khi confidence ≥0.5; IPC `domain.intent` (+`api.domain.intent`); Universal Workspace có ô Detect domain. **Tool selection theo capability**: `domain/capabilities.ts` map 54 builtin tools + affinity của 10 domain; `filterTools` re-rank (KHÔNG pruning) để tool hợp domain vào budget trước; contextUsage + runTask đều dùng selectedDomain. **Provider-based classifier (opt-in) — DONE**: `domain/intent_model.ts` (`classifyWithModel`) gọi model mặc định qua `providers.chat` (timeout 15s), parse JSON mảng, lọc domain hợp lệ, clamp confidence; `domain.intent` nhận `useModel:true` → thử model, lỗi/không parse → fallback deterministic; UI Detect có toggle "Dùng model (AI)". CHƯA LÀM: `domain.action` chạy qua subagent chuyên môn theo domain.
+- Nâng cấp mô phỏng — DONE (Web thật, honest): `SimulationManager.run` async + `await` adapter; `DomainModule.simulate` cho phép trả `Promise`; `SimulationResult` thêm `command/exitCode/durationMs/artifacts`. `WebDomain.simulate` = static server `node:http` trên 127.0.0.1 (port 0) → `GET /` → kiểm status/content-type/bytes + path-traversal guard, ghi log `.nexus/artifacts/simulation-*.log`; thiếu `index.html`/lỗi → `ok:false` kèm reason (không giả). Test mới: web simulate exit 200 + artifact tồn tại; test cũ cập nhật (no path → `node-static-http` + reason index.html). Systems/Embedded vẫn `requires-simulator` (QEMU có nhưng thiếu image; Renode/OpenOCD thiếu) — không fake.
+- Kiểm chứng: 380 unit tests pass (358 pass / 22 skip / 0 fail, +7 `intent_model` +1 web simulate), 14/14 E2E pass (Universal Workspace tạo/build/test project thật trên 4 domain: Web/Systems/AI-ML/Desktop-Qt; + `specialized workspaces` điều hướng 10 domain + 4 trung tâm, assert heading thật), typecheck/lint/build exit 0. countTests đã hỗ trợ output pytest (`N passed`) và ctest (`tests passed, N tests failed out of M`).
 - Bước 7 & 17 (docs) — DONE mức repo: `docs/architecture/domain-engine.md` (luồng, honesty rules, IPC), `docs/domains/README.md` (index status) + 10 trang status thật từng domain. Bỏ nhánh `docs/embedded/` riêng (gộp vào `docs/domains/embedded.md`).
-- Chưa làm: provider-based intent classification + tool-selection theo capability (Bước 5 phần còn lại), rollback derive cho cargo/flatpak, docs ngoài repo (tài liệu người dùng cuối).
+- Chưa làm: `domain.action` chạy qua subagent chuyên môn theo domain, rollback derive cho flatpak/snap (flatpak install có remote+app nên parser 1-package hiện trả null — có chủ đích), simulator thật cho Systems/Embedded (QEMU image/Renode/OpenOCD), docs ngoài repo (tài liệu người dùng cuối).
 
 ## Ước lượng và phạm vi lần này
 

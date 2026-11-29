@@ -1,10 +1,10 @@
-import type React from 'react'
-import { Eyes, Mouth, PetSvg } from './face'
-import type { PetProps } from './types'
+import type React from "react";
+import { Eyes, Mouth, PetSvg } from "./face";
+import type { PetProps } from "./types";
 
 export function CatPet({ state, size }: PetProps): React.JSX.Element {
   return (
-    <PetSvg state={state} size={size} style={{ color: '#7c4a1e' }}>
+    <PetSvg state={state} size={size} style={{ color: "#7c4a1e" }}>
       <path
         d="M14 22 L18 6 L30 14 Z"
         fill="#f5a94b"
@@ -47,5 +47,5 @@ export function CatPet({ state, size }: PetProps): React.JSX.Element {
         strokeLinecap="round"
       />
     </PetSvg>
-  )
+  );
 }

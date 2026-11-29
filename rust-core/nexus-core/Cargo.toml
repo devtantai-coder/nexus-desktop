@@ -1,0 +1,28 @@
+[package]
+name = "nexus-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "NEXUS Desktop core — Rust sidecar speaking JSON-RPC over stdio"
+
+[lib]
+name = "nexus_core"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[[bin]]
+name = "nexus-core"
+path = "src/main.rs"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+uuid.workspace = true
+sha2.workspace = true
+base64.workspace = true
+regex.workspace = true
+once_cell.workspace = true
+rusqlite.workspace = true
+libc.workspace = true
+chrono.workspace = true
+aes-gcm.workspace = true
+ureq.workspace = true

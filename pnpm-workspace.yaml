@@ -6,9 +6,19 @@ onlyBuiltDependencies:
   - electron
   - esbuild
   - electron-winstaller
-  - '@tailwindcss/oxide'
+  - "@tailwindcss/oxide"
 minimumReleaseAgeExclude:
   - electron@45.3.2
   - framer-motion@14.14.0
   - motion-dom@14.14.0
+  - "@oh-my-pi/omptype@19.2.1"
+  - "@oh-my-pi/pi-catalog@19.2.1"
+  - "@oh-my-pi/pi-natives-darwin-arm64@19.2.1"
+  - "@oh-my-pi/pi-natives-darwin-x64@19.2.1"
+  - "@oh-my-pi/pi-natives-linux-arm64@19.2.1"
+  - "@oh-my-pi/pi-natives-linux-x64@19.2.1"
+  - "@oh-my-pi/pi-natives-win32-arm64@19.2.1"
+  - "@oh-my-pi/pi-natives-win32-x64@19.2.1"
+  - "@oh-my-pi/pi-natives@19.2.1"
+  - "@oh-my-pi/pi-utils@19.2.1"
 dangerouslyAllowAllBuilds: true

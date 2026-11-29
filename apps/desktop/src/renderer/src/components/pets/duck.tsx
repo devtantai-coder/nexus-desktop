@@ -1,11 +1,18 @@
-import type React from 'react'
-import { Eyes, PetSvg } from './face'
-import type { PetProps } from './types'
+import type React from "react";
+import { Eyes, PetSvg } from "./face";
+import type { PetProps } from "./types";
 
 export function DuckPet({ state, size }: PetProps): React.JSX.Element {
   return (
-    <PetSvg state={state} size={size} style={{ color: '#713f12' }}>
-      <circle cx="23" cy="11" r="3.2" fill="#fde047" stroke="currentColor" strokeWidth="1.8" />
+    <PetSvg state={state} size={size} style={{ color: "#713f12" }}>
+      <circle
+        cx="23"
+        cy="11"
+        r="3.2"
+        fill="#fde047"
+        stroke="currentColor"
+        strokeWidth="1.8"
+      />
       <rect
         x="9"
         y="12"
@@ -25,5 +32,5 @@ export function DuckPet({ state, size }: PetProps): React.JSX.Element {
         strokeLinejoin="round"
       />
     </PetSvg>
-  )
+  );
 }

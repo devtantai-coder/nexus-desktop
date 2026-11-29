@@ -1,11 +1,11 @@
 /// <reference types="vite/client" />
 
-import type { NexusBridge } from '@nexus/shared'
+import type { NexusBridge } from "@nexus/shared";
 
 declare global {
   interface Window {
-    nexus: NexusBridge
+    nexus: NexusBridge;
   }
 }
 
-export {}
+export {};

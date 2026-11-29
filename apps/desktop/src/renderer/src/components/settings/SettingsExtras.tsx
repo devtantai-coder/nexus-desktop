@@ -1,21 +1,37 @@
-import type React from 'react'
-import { useEffect, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Copy, FolderGit2, Plus, RotateCcw, Save, Search, Trash2 } from 'lucide-react'
-import { api, queryClient, qk, useAppStore } from '../../kernel'
-import { MINI_PETS, DEFAULT_PET_ID } from '../pets/registry'
-import { Button, Input, Switch } from '../ui'
-import type { GitStatus, Session } from '@nexus/shared'
+import type React from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import {
+  Copy,
+  FolderGit2,
+  Plus,
+  RotateCcw,
+  Save,
+  Search,
+  Trash2,
+} from "lucide-react";
+import { api, queryClient, qk, useAppStore } from "../../kernel";
+import { MINI_PETS, DEFAULT_PET_ID } from "../pets/registry";
+import { Button, Input, Switch } from "../ui";
+import type { GitStatus, Session } from "@nexus/shared";
 
-function InfoRow({ label, value }: { label: string; value?: string }): React.JSX.Element {
+function InfoRow({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string;
+}): React.JSX.Element {
   return (
     <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-      <span className="min-w-0 text-[13px] text-[var(--text-muted)]">{label}</span>
+      <span className="min-w-0 text-[13px] text-[var(--text-muted)]">
+        {label}
+      </span>
       <span className="min-w-0 truncate font-mono text-[11.5px] text-[var(--text)]">
-        {value ?? '—'}
+        {value ?? "—"}
       </span>
     </div>
-  )
+  );
 }
 
 function Group({
@@ -24,10 +40,10 @@ function Group({
   actions,
   children,
 }: {
-  title?: string
-  description?: string
-  actions?: React.ReactNode
-  children: React.ReactNode
+  title?: string;
+  description?: string;
+  actions?: React.ReactNode;
+  children: React.ReactNode;
 }): React.JSX.Element {
   return (
     <section className="mb-5 last:mb-0">
@@ -35,7 +51,9 @@ function Group({
         <div className="flex items-end justify-between gap-4 px-4 pb-1 pt-4">
           <div className="min-w-0">
             {title ? (
-              <h2 className="text-[13px] font-medium leading-5 text-[var(--text)]">{title}</h2>
+              <h2 className="text-[13px] font-medium leading-5 text-[var(--text)]">
+                {title}
+              </h2>
             ) : null}
             {description ? (
               <p className="mt-0.5 max-w-[560px] text-[12.5px] leading-5 text-[var(--text-faint)]">
@@ -43,59 +61,66 @@ function Group({
               </p>
             ) : null}
           </div>
-          {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+          {actions ? (
+            <div className="flex shrink-0 items-center gap-2">{actions}</div>
+          ) : null}
         </div>
       ) : null}
       <div className="border-y border-[var(--border-subtle)]">{children}</div>
     </section>
-  )
+  );
 }
 
 const SHORTCUTS: Array<[string, string]> = [
-  ['Ctrl/Cmd + N', 'Cuộc trò chuyện mới'],
-  ['Ctrl/Cmd + ,', 'Mở Cài đặt'],
-  ['Ctrl/Cmd + B', 'Ẩn/hiện sidebar'],
-  ['Ctrl/Cmd + K', 'Bảng lệnh'],
-  ['Ctrl/Cmd + Shift + P', 'Bảng lệnh'],
-  ['Ctrl/Cmd + J', 'Bật/tắt panel terminal'],
-  ['Ctrl/Cmd + Shift + P (trong chat)', 'Popout cửa sổ phiên'],
-]
+  ["Ctrl/Cmd + N", "Cuộc trò chuyện mới"],
+  ["Ctrl/Cmd + ,", "Mở Cài đặt"],
+  ["Ctrl/Cmd + B", "Ẩn/hiện sidebar"],
+  ["Ctrl/Cmd + K", "Bảng lệnh"],
+  ["Ctrl/Cmd + Shift + P", "Bảng lệnh"],
+  ["Ctrl/Cmd + J", "Bật/tắt panel terminal"],
+  ["Ctrl/Cmd + Shift + P (trong chat)", "Popout cửa sổ phiên"],
+];
 
-const AUTOMATION_CHANNELS = ['none', 'webhook', 'discord', 'telegram'] as const
-type AutomationChannel = (typeof AUTOMATION_CHANNELS)[number]
+const AUTOMATION_CHANNELS = ["none", "webhook", "discord", "telegram"] as const;
+type AutomationChannel = (typeof AUTOMATION_CHANNELS)[number];
 
 const REPORT_PRESET = [
-  'Tóm tắt các thay đổi và trạng thái công việc gần đây.',
-  'Nêu rủi ro còn mở và đề xuất tối đa 3 bước tiếp theo.',
-  'Trả lời ngắn gọn bằng tiếng Việt, không dùng emoji.',
-].join('\n')
+  "Tóm tắt các thay đổi và trạng thái công việc gần đây.",
+  "Nêu rủi ro còn mở và đề xuất tối đa 3 bước tiếp theo.",
+  "Trả lời ngắn gọn bằng tiếng Việt, không dùng emoji.",
+].join("\n");
 
 function AutomationPanel(): React.JSX.Element {
-  const toast = useAppStore((state) => state.toast)
-  const settings = useAppStore((state) => state.settings)
-  const activeProjectId = useAppStore((state) => state.activeProjectId)
-  const [name, setName] = useState('Báo cáo định kỳ')
-  const [prompt, setPrompt] = useState('')
-  const [schedule, setSchedule] = useState('0 9 * * 1-5')
-  const [channel, setChannel] = useState<AutomationChannel>('none')
-  const [target, setTarget] = useState('')
-  const [token, setToken] = useState(String(settings['automation.telegramToken'] ?? ''))
+  const toast = useAppStore((state) => state.toast);
+  const settings = useAppStore((state) => state.settings);
+  const activeProjectId = useAppStore((state) => state.activeProjectId);
+  const [name, setName] = useState("Báo cáo định kỳ");
+  const [prompt, setPrompt] = useState("");
+  const [schedule, setSchedule] = useState("0 9 * * 1-5");
+  const [channel, setChannel] = useState<AutomationChannel>("none");
+  const [target, setTarget] = useState("");
+  const [token, setToken] = useState(
+    String(settings["automation.telegramToken"] ?? ""),
+  );
   const list = useQuery({
-    queryKey: ['automations'],
+    queryKey: ["automations"],
     queryFn: () => api.automation.list(),
-  })
-  const jobs = (list.data ?? []) as Array<Record<string, unknown>>
+  });
+  const jobs = (list.data ?? []) as Array<Record<string, unknown>>;
 
-  const act = (work: Promise<unknown>, done: (result: Record<string, unknown>) => void): void => {
+  const act = (
+    work: Promise<unknown>,
+    done: (result: Record<string, unknown>) => void,
+  ): void => {
     void work
       .then((value) => {
-        done((value ?? {}) as Record<string, unknown>)
-        void list.refetch()
+        done((value ?? {}) as Record<string, unknown>);
+        void list.refetch();
       })
       .catch((error: Error) =>
-        toast({ level: 'error', title: 'Automation lỗi', body: error.message }),
-      )
-  }
+        toast({ level: "error", title: "Automation lỗi", body: error.message }),
+      );
+  };
 
   return (
     <>
@@ -127,20 +152,24 @@ function AutomationPanel(): React.JSX.Element {
           <div className="flex flex-wrap items-center gap-2">
             <select
               value={channel}
-              onChange={(event) => setChannel(event.target.value as AutomationChannel)}
+              onChange={(event) =>
+                setChannel(event.target.value as AutomationChannel)
+              }
               className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] px-2 py-1.5 text-[12px] text-[var(--text)] outline-none"
               aria-label="Kênh gửi kết quả"
             >
               {AUTOMATION_CHANNELS.map((item) => (
                 <option key={item} value={item}>
-                  {item === 'none' ? 'Không gửi' : item}
+                  {item === "none" ? "Không gửi" : item}
                 </option>
               ))}
             </select>
             <Input
               value={target}
               onChange={(event) => setTarget(event.target.value)}
-              placeholder={channel === 'telegram' ? 'chat_id' : 'https://… webhook'}
+              placeholder={
+                channel === "telegram" ? "chat_id" : "https://… webhook"
+              }
               className="text-[12px]"
             />
             <Button
@@ -162,9 +191,14 @@ function AutomationPanel(): React.JSX.Element {
                     schedule,
                     channel,
                     target,
-                    projectId: activeProjectId ?? '',
+                    projectId: activeProjectId ?? "",
                   }),
-                  () => toast({ level: 'success', title: 'Đã tạo lịch', body: schedule }),
+                  () =>
+                    toast({
+                      level: "success",
+                      title: "Đã tạo lịch",
+                      body: schedule,
+                    }),
                 )
               }
             >
@@ -173,18 +207,21 @@ function AutomationPanel(): React.JSX.Element {
             </Button>
           </div>
           <p className="text-[11.5px] leading-relaxed text-[var(--text-faint)]">
-            Lịch chạy trong ứng dụng, kể cả khi cửa sổ đang mở. Cần có provider/model được bật để
-            tác vụ thực thi.
+            Lịch chạy trong ứng dụng, kể cả khi cửa sổ đang mở. Cần có
+            provider/model được bật để tác vụ thực thi.
           </p>
         </div>
       </Group>
 
-      <Group title="Lịch đã đặt" description="Bật/tắt, chạy ngay hoặc xoá từng lịch.">
+      <Group
+        title="Lịch đã đặt"
+        description="Bật/tắt, chạy ngay hoặc xoá từng lịch."
+      >
         {jobs.map((job) => {
-          const id = String(job['id'] ?? '')
-          const enabled = job['enabled'] === true || job['enabled'] === 1
-          const next = Number(job['next_run_at'] ?? job['nextRunAt'] ?? 0)
-          const last = Number(job['last_run_at'] ?? job['lastRunAt'] ?? 0)
+          const id = String(job["id"] ?? "");
+          const enabled = job["enabled"] === true || job["enabled"] === 1;
+          const next = Number(job["next_run_at"] ?? job["nextRunAt"] ?? 0);
+          const last = Number(job["last_run_at"] ?? job["lastRunAt"] ?? 0);
           return (
             <div
               key={id}
@@ -193,17 +230,21 @@ function AutomationPanel(): React.JSX.Element {
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
                   <p className="truncate text-[13px] text-[var(--text)]">
-                    {String(job['name'] ?? 'Automation')}
+                    {String(job["name"] ?? "Automation")}
                   </p>
                   <p className="font-mono text-[11px] text-[var(--text-faint)]">
-                    {String(job['schedule'] ?? '')} · kênh {String(job['channel'] ?? 'none')}
+                    {String(job["schedule"] ?? "")} · kênh{" "}
+                    {String(job["channel"] ?? "none")}
                   </p>
                 </div>
                 <Switch
                   checked={enabled}
                   onCheckedChange={(value: boolean) =>
                     act(api.automation.update(id, { enabled: value }), () => {
-                      toast({ level: 'success', title: value ? 'Đã bật lịch' : 'Đã tắt lịch' })
+                      toast({
+                        level: "success",
+                        title: value ? "Đã bật lịch" : "Đã tắt lịch",
+                      });
                     })
                   }
                 />
@@ -211,8 +252,10 @@ function AutomationPanel(): React.JSX.Element {
               <p className="text-[11.5px] text-[var(--text-muted)]">
                 {next > 0
                   ? `Lần chạy tiếp: ${new Date(next).toLocaleString()}`
-                  : 'Chưa tính lần chạy'}
-                {last > 0 ? ` · Lần trước: ${new Date(last).toLocaleString()}` : ''}
+                  : "Chưa tính lần chạy"}
+                {last > 0
+                  ? ` · Lần trước: ${new Date(last).toLocaleString()}`
+                  : ""}
               </p>
               <div className="flex flex-wrap gap-2">
                 <Button
@@ -220,18 +263,18 @@ function AutomationPanel(): React.JSX.Element {
                   variant="secondary"
                   onClick={() =>
                     act(api.automation.run(id), (result) => {
-                      if (result['ok'] === true) {
+                      if (result["ok"] === true) {
                         toast({
-                          level: 'success',
-                          title: 'Đã chạy ngay',
-                          body: String(result['nextRunAt'] ?? ''),
-                        })
+                          level: "success",
+                          title: "Đã chạy ngay",
+                          body: String(result["nextRunAt"] ?? ""),
+                        });
                       } else {
                         toast({
-                          level: 'error',
-                          title: 'Chạy lịch thất bại',
-                          body: String(result['error'] ?? ''),
-                        })
+                          level: "error",
+                          title: "Chạy lịch thất bại",
+                          body: String(result["error"] ?? ""),
+                        });
                       }
                     })
                   }
@@ -244,7 +287,7 @@ function AutomationPanel(): React.JSX.Element {
                   variant="ghost"
                   onClick={() =>
                     act(api.automation.remove(id), () =>
-                      toast({ level: 'success', title: 'Đã xoá lịch' }),
+                      toast({ level: "success", title: "Đã xoá lịch" }),
                     )
                   }
                 >
@@ -253,10 +296,12 @@ function AutomationPanel(): React.JSX.Element {
                 </Button>
               </div>
             </div>
-          )
+          );
         })}
         {jobs.length === 0 ? (
-          <p className="px-4 py-4 text-[12.5px] text-[var(--text-muted)]">Chưa có lịch nào.</p>
+          <p className="px-4 py-4 text-[12.5px] text-[var(--text-muted)]">
+            Chưa có lịch nào.
+          </p>
         ) : null}
       </Group>
 
@@ -277,8 +322,8 @@ function AutomationPanel(): React.JSX.Element {
               size="xs"
               variant="secondary"
               onClick={() =>
-                act(api.settings.set('automation.telegramToken', token), () =>
-                  toast({ level: 'success', title: 'Đã lưu token Telegram' }),
+                act(api.settings.set("automation.telegramToken", token), () =>
+                  toast({ level: "success", title: "Đã lưu token Telegram" }),
                 )
               }
             >
@@ -289,12 +334,15 @@ function AutomationPanel(): React.JSX.Element {
               variant="ghost"
               onClick={() =>
                 act(
-                  api.automation.testChannel(channel === 'none' ? 'webhook' : channel, target),
+                  api.automation.testChannel(
+                    channel === "none" ? "webhook" : channel,
+                    target,
+                  ),
                   (result) =>
                     toast({
-                      level: result['delivered'] === true ? 'success' : 'error',
-                      title: 'Kiểm tra kênh',
-                      body: String(result['status'] ?? result['channel'] ?? ''),
+                      level: result["delivered"] === true ? "success" : "error",
+                      title: "Kiểm tra kênh",
+                      body: String(result["status"] ?? result["channel"] ?? ""),
                     }),
                 )
               }
@@ -305,66 +353,77 @@ function AutomationPanel(): React.JSX.Element {
         </div>
       </Group>
     </>
-  )
+  );
 }
 
 /** Các mục Settings bổ sung theo taxonomy của Codex desktop. */
-const str = (value: unknown): string => (typeof value === 'string' ? value : '')
+const str = (value: unknown): string =>
+  typeof value === "string" ? value : "";
 
 function MemoryPanel(): React.JSX.Element {
-  const toast = useAppStore((state) => state.toast)
-  const activeProjectId = useAppStore((state) => state.activeProjectId)
-  const [memoryText, setMemoryText] = useState('')
-  const [userText, setUserText] = useState('')
-  const [noteContent, setNoteContent] = useState('')
-  const [historyQuery, setHistoryQuery] = useState('')
-  const [historyHits, setHistoryHits] = useState<Array<Record<string, unknown>>>([])
-  const [historySearched, setHistorySearched] = useState(false)
+  const toast = useAppStore((state) => state.toast);
+  const activeProjectId = useAppStore((state) => state.activeProjectId);
+  const [memoryText, setMemoryText] = useState("");
+  const [userText, setUserText] = useState("");
+  const [noteContent, setNoteContent] = useState("");
+  const [historyQuery, setHistoryQuery] = useState("");
+  const [historyHits, setHistoryHits] = useState<
+    Array<Record<string, unknown>>
+  >([]);
+  const [historySearched, setHistorySearched] = useState(false);
 
   const filesQuery = useQuery({
-    queryKey: ['memory-files'],
+    queryKey: ["memory-files"],
     queryFn: () => api.memory.files(),
-  })
+  });
   const notesQuery = useQuery({
-    queryKey: ['memory-notes'],
+    queryKey: ["memory-notes"],
     queryFn: () => api.memory.list({ limit: 100 }),
-  })
+  });
 
   useEffect(() => {
     for (const file of filesQuery.data ?? []) {
-      const kind = str(file?.['kind'])
-      const content = str(file?.['content'])
-      if (kind === 'MEMORY.md') setMemoryText(content)
-      if (kind === 'USER.md') setUserText(content)
+      const kind = str(file?.["kind"]);
+      const content = str(file?.["content"]);
+      if (kind === "MEMORY.md") setMemoryText(content);
+      if (kind === "USER.md") setUserText(content);
     }
-  }, [filesQuery.data])
+  }, [filesQuery.data]);
 
-  const saveFile = (kind: 'MEMORY.md' | 'USER.md', content: string): void => {
+  const saveFile = (kind: "MEMORY.md" | "USER.md", content: string): void => {
     void api.memory
       .write(kind, content)
       .then(() => {
-        void queryClient.invalidateQueries({ queryKey: ['memory-files'] })
-        toast({ level: 'success', title: `Đã lưu ${kind}` })
+        void queryClient.invalidateQueries({ queryKey: ["memory-files"] });
+        toast({ level: "success", title: `Đã lưu ${kind}` });
       })
       .catch((error: Error) =>
-        toast({ level: 'error', title: `Không lưu được ${kind}`, body: error.message }),
-      )
-  }
+        toast({
+          level: "error",
+          title: `Không lưu được ${kind}`,
+          body: error.message,
+        }),
+      );
+  };
 
-  const notes = notesQuery.data ?? []
+  const notes = notesQuery.data ?? [];
   const searchHistory = (): void => {
-    const query = historyQuery.trim()
-    if (query === '') return
+    const query = historyQuery.trim();
+    if (query === "") return;
     void api.sessions
       .search(query, 50)
       .then((rows) => {
-        setHistoryHits(rows as Array<Record<string, unknown>>)
-        setHistorySearched(true)
+        setHistoryHits(rows as Array<Record<string, unknown>>);
+        setHistorySearched(true);
       })
       .catch((error: Error) =>
-        toast({ level: 'error', title: 'Tìm lịch sử lỗi', body: error.message }),
-      )
-  }
+        toast({
+          level: "error",
+          title: "Tìm lịch sử lỗi",
+          body: error.message,
+        }),
+      );
+  };
 
   return (
     <>
@@ -372,21 +431,23 @@ function MemoryPanel(): React.JSX.Element {
         title="Persistent memory files"
         description="Hai tệp dùng chung cho mọi phiên chat. Nội dung được đưa vào system prompt; agent có thể đọc/ghi qua memory_file_read / memory_file_write."
       >
-        {(['MEMORY.md', 'USER.md'] as const).map((kind) => {
+        {(["MEMORY.md", "USER.md"] as const).map((kind) => {
           const file = (filesQuery.data ?? []).find(
-            (row: Record<string, unknown>) => str(row?.['kind']) === kind,
-          )
-          const text = kind === 'MEMORY.md' ? memoryText : userText
-          const setter = kind === 'MEMORY.md' ? setMemoryText : setUserText
+            (row: Record<string, unknown>) => str(row?.["kind"]) === kind,
+          );
+          const text = kind === "MEMORY.md" ? memoryText : userText;
+          const setter = kind === "MEMORY.md" ? setMemoryText : setUserText;
           return (
             <div
               key={kind}
               className="border-b border-[var(--border-subtle)] px-4 py-3 last:border-0"
             >
               <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="font-mono text-[12px] text-[var(--text)]">{kind}</span>
+                <span className="font-mono text-[12px] text-[var(--text)]">
+                  {kind}
+                </span>
                 <span className="truncate font-mono text-[10px] text-[var(--text-faint)]">
-                  {str(file?.['path'])}
+                  {str(file?.["path"])}
                 </span>
               </div>
               <textarea
@@ -396,14 +457,20 @@ function MemoryPanel(): React.JSX.Element {
                 className="block min-h-[110px] w-full resize-y rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-2 font-mono text-[11.5px] leading-relaxed outline-none"
               />
               <div className="mt-2 flex items-center justify-between gap-3">
-                <span className="text-[11px] text-[var(--text-faint)]">{text.length} ký tự</span>
-                <Button size="xs" variant="secondary" onClick={() => saveFile(kind, text)}>
+                <span className="text-[11px] text-[var(--text-faint)]">
+                  {text.length} ký tự
+                </span>
+                <Button
+                  size="xs"
+                  variant="secondary"
+                  onClick={() => saveFile(kind, text)}
+                >
                   <Save size={12} />
                   Lưu {kind}
                 </Button>
               </div>
             </div>
-          )
+          );
         })}
       </Group>
       <Group
@@ -417,20 +484,24 @@ function MemoryPanel(): React.JSX.Element {
         ) : null}
         {notes.length === 0 ? (
           <p className="px-4 py-4 text-[12.5px] text-[var(--text-faint)]">
-            Chưa có ghi chú nào. Agent có thể tự lưu qua save_memory, hoặc thêm thủ công bên dưới.
+            Chưa có ghi chú nào. Agent có thể tự lưu qua save_memory, hoặc thêm
+            thủ công bên dưới.
           </p>
         ) : (
           notes.map((note: Record<string, unknown>) => {
-            const id = str(note['id'])
+            const id = str(note["id"]);
             return (
               <div
                 key={id}
                 className="flex items-start justify-between gap-3 border-b border-[var(--border-subtle)] px-4 py-2.5 last:border-0"
               >
                 <div className="min-w-0">
-                  <p className="text-[12.5px] text-[var(--text)]">{str(note['content'])}</p>
+                  <p className="text-[12.5px] text-[var(--text)]">
+                    {str(note["content"])}
+                  </p>
                   <p className="mt-0.5 font-mono text-[10.5px] text-[var(--text-faint)]">
-                    [{str(note['kind'])}] · {str(note['projectId']) || 'toàn cục'}
+                    [{str(note["kind"])}] ·{" "}
+                    {str(note["projectId"]) || "toàn cục"}
                   </p>
                 </div>
                 <button
@@ -440,22 +511,25 @@ function MemoryPanel(): React.JSX.Element {
                     void api.memory
                       .remove(id)
                       .then(
-                        () => void queryClient.invalidateQueries({ queryKey: ['memory-notes'] }),
+                        () =>
+                          void queryClient.invalidateQueries({
+                            queryKey: ["memory-notes"],
+                          }),
                       )
                       .catch((error: Error) =>
                         toast({
-                          level: 'error',
-                          title: 'Không xoá được ghi chú',
+                          level: "error",
+                          title: "Không xoá được ghi chú",
                           body: error.message,
                         }),
-                      )
+                      );
                   }}
                   className="icon-btn-sm"
                 >
                   <Trash2 size={13} />
                 </button>
               </div>
-            )
+            );
           })
         )}
         <div className="space-y-2 px-4 py-3">
@@ -470,22 +544,28 @@ function MemoryPanel(): React.JSX.Element {
             size="xs"
             variant="secondary"
             onClick={() => {
-              const content = noteContent.trim()
-              if (content === '') return
+              const content = noteContent.trim();
+              if (content === "") return;
               void api.memory
                 .create({
                   ...(activeProjectId ? { projectId: activeProjectId } : {}),
-                  kind: 'fact',
+                  kind: "fact",
                   content,
                 })
                 .then(() => {
-                  setNoteContent('')
-                  void queryClient.invalidateQueries({ queryKey: ['memory-notes'] })
-                  toast({ level: 'success', title: 'Đã lưu ghi chú' })
+                  setNoteContent("");
+                  void queryClient.invalidateQueries({
+                    queryKey: ["memory-notes"],
+                  });
+                  toast({ level: "success", title: "Đã lưu ghi chú" });
                 })
                 .catch((error: Error) =>
-                  toast({ level: 'error', title: 'Không lưu được ghi chú', body: error.message }),
-                )
+                  toast({
+                    level: "error",
+                    title: "Không lưu được ghi chú",
+                    body: error.message,
+                  }),
+                );
             }}
           >
             <Plus size={12} />
@@ -503,7 +583,7 @@ function MemoryPanel(): React.JSX.Element {
             value={historyQuery}
             onChange={(event) => setHistoryQuery(event.target.value)}
             onKeyDown={(event) => {
-              if (event.key === 'Enter') searchHistory()
+              if (event.key === "Enter") searchHistory();
             }}
             placeholder="Từ khoá trong tin nhắn…"
             className="text-[12px]"
@@ -519,83 +599,87 @@ function MemoryPanel(): React.JSX.Element {
           </p>
         ) : (
           historyHits.map((hit: Record<string, unknown>) => {
-            const sessionId = str(hit['sessionId'])
+            const sessionId = str(hit["sessionId"]);
             return (
               <button
                 type="button"
-                key={str(hit['id'])}
+                key={str(hit["id"])}
                 onClick={() => {
-                  if (sessionId === '') return
-                  useAppStore.setState({ activeSessionId: sessionId })
-                  useAppStore.getState().navigate({ name: 'chat', sessionId })
+                  if (sessionId === "") return;
+                  useAppStore.setState({ activeSessionId: sessionId });
+                  useAppStore.getState().navigate({ name: "chat", sessionId });
                 }}
                 className="block w-full border-t border-[var(--border-subtle)] px-4 py-2.5 text-left hover:bg-[var(--bg-hover)]"
               >
                 <div className="flex items-center justify-between gap-3">
                   <span className="truncate text-[12.5px] text-[var(--text)]">
-                    {str(hit['sessionTitle']) || sessionId}
+                    {str(hit["sessionTitle"]) || sessionId}
                   </span>
                   <span className="shrink-0 font-mono text-[10px] text-[var(--text-faint)]">
-                    {str(hit['role'])} · {str(hit['createdAt'])}
+                    {str(hit["role"])} · {str(hit["createdAt"])}
                   </span>
                 </div>
                 <p className="mt-1 line-clamp-2 text-[11.5px] text-[var(--text-muted)]">
-                  {str(hit['content'])}
+                  {str(hit["content"])}
                 </p>
               </button>
-            )
+            );
           })
         )}
       </Group>
     </>
-  )
+  );
 }
 
-export function SettingsExtras({ section }: { section: string }): React.JSX.Element | null {
-  const info = useAppStore((state) => state.info)
-  const settings = useAppStore((state) => state.settings)
-  const setSetting = useAppStore((state) => state.setSetting)
-  const activeProjectId = useAppStore((state) => state.activeProjectId)
-  const navigate = useAppStore((state) => state.navigate)
-  const toast = useAppStore((state) => state.toast)
-  const accent = useAppStore((state) => state.accent)
-  const setAccent = useAppStore((state) => state.setAccent)
-  const [importText, setImportText] = useState('')
-  const [envKey, setEnvKey] = useState('')
-  const [envValue, setEnvValue] = useState('')
-  const [browserUrl, setBrowserUrl] = useState('')
-  const [browserSession, setBrowserSession] = useState('')
-  const [browserSelector, setBrowserSelector] = useState('')
-  const [browserText, setBrowserText] = useState('')
-  const [skillName, setSkillName] = useState('')
-  const [skillDescription, setSkillDescription] = useState('')
-  const [skillContent, setSkillContent] = useState('')
+export function SettingsExtras({
+  section,
+}: {
+  section: string;
+}): React.JSX.Element | null {
+  const info = useAppStore((state) => state.info);
+  const settings = useAppStore((state) => state.settings);
+  const setSetting = useAppStore((state) => state.setSetting);
+  const activeProjectId = useAppStore((state) => state.activeProjectId);
+  const navigate = useAppStore((state) => state.navigate);
+  const toast = useAppStore((state) => state.toast);
+  const accent = useAppStore((state) => state.accent);
+  const setAccent = useAppStore((state) => state.setAccent);
+  const [importText, setImportText] = useState("");
+  const [envKey, setEnvKey] = useState("");
+  const [envValue, setEnvValue] = useState("");
+  const [browserUrl, setBrowserUrl] = useState("");
+  const [browserSession, setBrowserSession] = useState("");
+  const [browserSelector, setBrowserSelector] = useState("");
+  const [browserText, setBrowserText] = useState("");
+  const [skillName, setSkillName] = useState("");
+  const [skillDescription, setSkillDescription] = useState("");
+  const [skillContent, setSkillContent] = useState("");
 
   const archivedQuery = useQuery({
     queryKey: qk.sessions({ archived: true }),
     queryFn: () => api.sessions.list({ archived: true }),
-    enabled: section === 'archived',
-  })
+    enabled: section === "archived",
+  });
   const gitQuery = useQuery({
-    queryKey: ['git-status', activeProjectId ?? 'none'],
+    queryKey: ["git-status", activeProjectId ?? "none"],
     queryFn: () => api.git.status(activeProjectId as string),
-    enabled: section === 'git' && Boolean(activeProjectId),
-  })
+    enabled: section === "git" && Boolean(activeProjectId),
+  });
   const configQuery = useQuery({
-    queryKey: ['settings-all-export'],
+    queryKey: ["settings-all-export"],
     queryFn: () => api.settings.all(),
-    enabled: section === 'configuration',
-  })
+    enabled: section === "configuration",
+  });
   const skillsQuery = useQuery({
-    queryKey: ['skills'],
+    queryKey: ["skills"],
     queryFn: () => api.skills.list(50),
-    enabled: section === 'skills',
-  })
+    enabled: section === "skills",
+  });
 
-  if (section === 'memory') return <MemoryPanel />
+  if (section === "memory") return <MemoryPanel />;
 
-  if (section === 'archived') {
-    const archived = archivedQuery.data ?? []
+  if (section === "archived") {
+    const archived = archivedQuery.data ?? [];
     return (
       <Group
         title="Archived chats"
@@ -607,7 +691,10 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
           </p>
         ) : (
           archived.map((session: Session) => (
-            <div key={session.id} className="flex items-center justify-between gap-3 px-4 py-2.5">
+            <div
+              key={session.id}
+              className="flex items-center justify-between gap-3 px-4 py-2.5"
+            >
               <span className="min-w-0 truncate text-[13px] text-[var(--text)]">
                 {session.title}
               </span>
@@ -618,11 +705,17 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
                   void api.sessions
                     .update(session.id, { archived: false })
                     .then(() =>
-                      queryClient.invalidateQueries({ queryKey: qk.sessions({ archived: true }) }),
+                      queryClient.invalidateQueries({
+                        queryKey: qk.sessions({ archived: true }),
+                      }),
                     )
                     .catch((error: Error) =>
-                      toast({ level: 'error', title: 'Không khôi phục được', body: error.message }),
-                    )
+                      toast({
+                        level: "error",
+                        title: "Không khôi phục được",
+                        body: error.message,
+                      }),
+                    );
                 }}
               >
                 Khôi phục
@@ -631,10 +724,10 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
           ))
         )}
       </Group>
-    )
+    );
   }
 
-  if (section === 'storage') {
+  if (section === "storage") {
     return (
       <>
         <Group title="Storage" description="Dữ liệu local của NEXUS Desktop.">
@@ -643,23 +736,37 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
         </Group>
         <Group title="Maintenance">
           <div className="flex items-center justify-between gap-3 px-4 py-3">
-            <div className="min-w-0 text-[13px] text-[var(--text)]">Xem log ứng dụng</div>
-            <Button size="xs" variant="secondary" onClick={() => void api.app.openLogs()}>
+            <div className="min-w-0 text-[13px] text-[var(--text)]">
+              Xem log ứng dụng
+            </div>
+            <Button
+              size="xs"
+              variant="secondary"
+              onClick={() => void api.app.openLogs()}
+            >
               Mở log
             </Button>
           </div>
           <div className="flex items-center justify-between gap-3 px-4 py-3">
-            <div className="min-w-0 text-[13px] text-[var(--text)]">Đặt lại toàn bộ cài đặt</div>
+            <div className="min-w-0 text-[13px] text-[var(--text)]">
+              Đặt lại toàn bộ cài đặt
+            </div>
             <Button
               size="xs"
               variant="secondary"
               onClick={() => {
                 void api.settings
                   .reset()
-                  .then(() => toast({ level: 'success', title: 'Đã đặt lại cài đặt' }))
-                  .catch((error: Error) =>
-                    toast({ level: 'error', title: 'Không đặt lại được', body: error.message }),
+                  .then(() =>
+                    toast({ level: "success", title: "Đã đặt lại cài đặt" }),
                   )
+                  .catch((error: Error) =>
+                    toast({
+                      level: "error",
+                      title: "Không đặt lại được",
+                      body: error.message,
+                    }),
+                  );
               }}
             >
               <RotateCcw size={12} />
@@ -668,11 +775,11 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
           </div>
         </Group>
       </>
-    )
+    );
   }
 
-  if (section === 'configuration') {
-    const raw = JSON.stringify(configQuery.data ?? {}, null, 2)
+  if (section === "configuration") {
+    const raw = JSON.stringify(configQuery.data ?? {}, null, 2);
     return (
       <Group
         title="Configuration"
@@ -684,7 +791,9 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
             onClick={() => {
               void navigator.clipboard
                 .writeText(raw)
-                .then(() => toast({ level: 'success', title: 'Đã sao chép cấu hình' }))
+                .then(() =>
+                  toast({ level: "success", title: "Đã sao chép cấu hình" }),
+                );
             }}
           >
             <Copy size={12} />
@@ -696,55 +805,74 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
           {raw}
         </pre>
       </Group>
-    )
+    );
   }
 
-  if (section === 'shortcuts') {
+  if (section === "shortcuts") {
     return (
-      <Group title="Keyboard shortcuts" description="Các phím tắt đang hoạt động.">
+      <Group
+        title="Keyboard shortcuts"
+        description="Các phím tắt đang hoạt động."
+      >
         {SHORTCUTS.map(([keys, label]) => (
-          <div key={keys} className="flex items-center justify-between gap-3 px-4 py-2.5">
-            <span className="min-w-0 text-[13px] text-[var(--text)]">{label}</span>
+          <div
+            key={keys}
+            className="flex items-center justify-between gap-3 px-4 py-2.5"
+          >
+            <span className="min-w-0 text-[13px] text-[var(--text)]">
+              {label}
+            </span>
             <kbd className="shrink-0 rounded-[var(--radius-sm)] border border-[var(--border)] bg-[var(--bg-inset)] px-2 py-0.5 font-mono text-[11.5px] text-[var(--text-muted)]">
               {keys}
             </kbd>
           </div>
         ))}
       </Group>
-    )
+    );
   }
 
-  if (section === 'plugins') {
+  if (section === "plugins") {
     return (
-      <Group title="Plugins" description="Bật/tắt plugin và mở trang quản lý plugin.">
+      <Group
+        title="Plugins"
+        description="Bật/tắt plugin và mở trang quản lý plugin."
+      >
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0 text-[13px] text-[var(--text)]">Cho phép plugin</div>
+          <div className="min-w-0 text-[13px] text-[var(--text)]">
+            Cho phép plugin
+          </div>
           <Switch
-            checked={settings['plugins.enabled'] !== false}
+            checked={settings["plugins.enabled"] !== false}
             onCheckedChange={(value: boolean) => {
-              void api.settings.set('plugins.enabled', value)
+              void api.settings.set("plugins.enabled", value);
             }}
           />
         </div>
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0 text-[13px] text-[var(--text)]">Quản lý plugin</div>
-          <Button size="xs" variant="secondary" onClick={() => navigate({ name: 'plugins' })}>
+          <div className="min-w-0 text-[13px] text-[var(--text)]">
+            Quản lý plugin
+          </div>
+          <Button
+            size="xs"
+            variant="secondary"
+            onClick={() => navigate({ name: "plugins" })}
+          >
             Mở Plugins
           </Button>
         </div>
       </Group>
-    )
+    );
   }
 
-  if (section === 'git') {
-    const status = gitQuery.data as GitStatus | undefined
+  if (section === "git") {
+    const status = gitQuery.data as GitStatus | undefined;
     return (
       <Group
         title="Git"
         description={
           activeProjectId
-            ? 'Trạng thái repository của dự án đang mở.'
-            : 'Chưa có dự án nào được mở.'
+            ? "Trạng thái repository của dự án đang mở."
+            : "Chưa có dự án nào được mở."
         }
       >
         {!activeProjectId ? (
@@ -758,27 +886,37 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
         ) : (
           <>
             <InfoRow label="Branch" value={status.branch} />
-            <InfoRow label="Upstream" value={status.upstream ?? '—'} />
-            <InfoRow label="Ahead / Behind" value={`${status.ahead} / ${status.behind}`} />
+            <InfoRow label="Upstream" value={status.upstream ?? "—"} />
+            <InfoRow
+              label="Ahead / Behind"
+              value={`${status.ahead} / ${status.behind}`}
+            />
             <InfoRow
               label="Working tree"
-              value={status.clean ? 'clean' : `${status.files.length} tệp thay đổi`}
+              value={
+                status.clean ? "clean" : `${status.files.length} tệp thay đổi`
+              }
             />
             <div className="flex items-center justify-between gap-3 px-4 py-3">
-              <span className="min-w-0 text-[13px] text-[var(--text)]">Mở project</span>
-              <FolderGit2 size={14} className="shrink-0 text-[var(--text-faint)]" />
+              <span className="min-w-0 text-[13px] text-[var(--text)]">
+                Mở project
+              </span>
+              <FolderGit2
+                size={14}
+                className="shrink-0 text-[var(--text-faint)]"
+              />
             </div>
           </>
         )}
       </Group>
-    )
+    );
   }
 
-  if (section === 'skills') {
-    const skills = skillsQuery.data ?? []
+  if (section === "skills") {
+    const skills = skillsQuery.data ?? [];
     const reload = (): void => {
-      void queryClient.invalidateQueries({ queryKey: ['skills'] })
-    }
+      void queryClient.invalidateQueries({ queryKey: ["skills"] });
+    };
     return (
       <>
         <Group
@@ -791,7 +929,7 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
             </p>
           ) : (
             skills.map((skill: Record<string, unknown>) => {
-              const id = String(skill['id'] ?? '')
+              const id = String(skill["id"] ?? "");
               return (
                 <div
                   key={id}
@@ -799,29 +937,30 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
                 >
                   <div className="flex items-center gap-2">
                     <span className="min-w-0 flex-1 truncate text-[13px] text-[var(--text)]">
-                      {String(skill['name'] ?? '')}
+                      {String(skill["name"] ?? "")}
                     </span>
                     <span className="shrink-0 font-mono text-[11px] text-[var(--text-faint)]">
-                      v{String(skill['version'] ?? 1)} · dùng {String(skill['useCount'] ?? 0)}×
+                      v{String(skill["version"] ?? 1)} · dùng{" "}
+                      {String(skill["useCount"] ?? 0)}×
                     </span>
                     <button
                       type="button"
-                      aria-label={`Xoá skill ${String(skill['name'] ?? '')}`}
+                      aria-label={`Xoá skill ${String(skill["name"] ?? "")}`}
                       onClick={() => {
-                        void api.skills.remove(id).then(reload)
+                        void api.skills.remove(id).then(reload);
                       }}
                       className="icon-btn-sm"
                     >
                       <Trash2 size={13} />
                     </button>
                   </div>
-                  {skill['description'] ? (
+                  {skill["description"] ? (
                     <p className="mt-0.5 line-clamp-2 text-[12px] text-[var(--text-faint)]">
-                      {String(skill['description'])}
+                      {String(skill["description"])}
                     </p>
                   ) : null}
                 </div>
-              )
+              );
             })
           )}
         </Group>
@@ -854,18 +993,22 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
                     name: skillName,
                     description: skillDescription,
                     content: skillContent,
-                    tags: ['manual'],
+                    tags: ["manual"],
                   })
                   .then(() => {
-                    setSkillName('')
-                    setSkillDescription('')
-                    setSkillContent('')
-                    reload()
-                    toast({ level: 'success', title: 'Đã lưu skill' })
+                    setSkillName("");
+                    setSkillDescription("");
+                    setSkillContent("");
+                    reload();
+                    toast({ level: "success", title: "Đã lưu skill" });
                   })
                   .catch((error: Error) =>
-                    toast({ level: 'error', title: 'Không lưu được skill', body: error.message }),
-                  )
+                    toast({
+                      level: "error",
+                      title: "Không lưu được skill",
+                      body: error.message,
+                    }),
+                  );
               }}
             >
               Lưu skill
@@ -873,28 +1016,31 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
           </div>
         </Group>
       </>
-    )
+    );
   }
 
-  if (section === 'personalization') {
+  if (section === "personalization") {
     const options: Array<[string, string]> = [
-      ['blue', 'Xanh dương (Codex)'],
-      ['green', 'Xanh lá'],
-      ['purple', 'Tím'],
-      ['orange', 'Cam'],
-    ]
+      ["blue", "Xanh dương (Codex)"],
+      ["green", "Xanh lá"],
+      ["purple", "Tím"],
+      ["orange", "Cam"],
+    ];
     return (
-      <Group title="Personalization" description="Màu nhấn của giao diện. Áp dụng ngay.">
+      <Group
+        title="Personalization"
+        description="Màu nhấn của giao diện. Áp dụng ngay."
+      >
         {options.map(([value, label]) => (
           <button
             key={value}
             type="button"
-            data-active={(accent ?? 'blue') === value}
+            data-active={(accent ?? "blue") === value}
             onClick={() => setAccent(value)}
             className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-[13px] transition-colors hover:bg-[var(--bg-hover)] ${
-              (accent ?? 'blue') === value
-                ? 'font-medium text-[var(--text)]'
-                : 'text-[var(--text-muted)]'
+              (accent ?? "blue") === value
+                ? "font-medium text-[var(--text)]"
+                : "text-[var(--text-muted)]"
             }`}
           >
             <span
@@ -902,14 +1048,16 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
               style={{ background: `var(--accent)` }}
             />
             <span className="min-w-0 flex-1">{label}</span>
-            {(accent ?? 'blue') === value ? <span className="text-[var(--accent)]">✓</span> : null}
+            {(accent ?? "blue") === value ? (
+              <span className="text-[var(--accent)]">✓</span>
+            ) : null}
           </button>
         ))}
       </Group>
-    )
+    );
   }
 
-  if (section === 'import') {
+  if (section === "import") {
     return (
       <Group
         title="Import"
@@ -920,19 +1068,27 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
             variant="secondary"
             onClick={() => {
               try {
-                const parsed: unknown = JSON.parse(importText)
-                if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
-                  throw new Error('JSON phải là object')
+                const parsed: unknown = JSON.parse(importText);
+                if (
+                  parsed === null ||
+                  typeof parsed !== "object" ||
+                  Array.isArray(parsed)
+                ) {
+                  throw new Error("JSON phải là object");
                 }
                 void Promise.all(
-                  Object.entries(parsed).map(([key, value]) => api.settings.set(key, value)),
-                ).then(() => toast({ level: 'success', title: 'Đã áp dụng cài đặt' }))
+                  Object.entries(parsed).map(([key, value]) =>
+                    api.settings.set(key, value),
+                  ),
+                ).then(() =>
+                  toast({ level: "success", title: "Đã áp dụng cài đặt" }),
+                );
               } catch (error) {
                 toast({
-                  level: 'error',
-                  title: 'JSON không hợp lệ',
+                  level: "error",
+                  title: "JSON không hợp lệ",
                   body: error instanceof Error ? error.message : String(error),
-                })
+                });
               }
             }}
           >
@@ -947,20 +1103,22 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
           className="mx-4 my-3 block min-h-[180px] w-[calc(100%-2rem)] resize-y rounded-[var(--radius)] border border-[var(--border)] bg-[var(--bg-elevated)] p-3 font-mono text-[12px] text-[var(--text)] outline-none placeholder:text-[var(--text-faint)]"
         />
       </Group>
-    )
+    );
   }
 
-  if (section === 'environments') {
-    const raw = settings['env.vars']
+  if (section === "environments") {
+    const raw = settings["env.vars"];
     const vars: Record<string, unknown> =
-      raw !== null && typeof raw === 'object' && !Array.isArray(raw)
+      raw !== null && typeof raw === "object" && !Array.isArray(raw)
         ? (raw as Record<string, unknown>)
-        : {}
+        : {};
     const save = (next: Record<string, unknown>): void => {
       void api.settings
-        .set('env.vars', next)
-        .then(() => queryClient.invalidateQueries({ queryKey: ['settings-all-export'] }))
-    }
+        .set("env.vars", next)
+        .then(() =>
+          queryClient.invalidateQueries({ queryKey: ["settings-all-export"] }),
+        );
+    };
     return (
       <>
         <Group
@@ -981,9 +1139,9 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
                   type="button"
                   aria-label={`Xoá ${key}`}
                   onClick={() => {
-                    const next = { ...vars }
-                    delete next[key]
-                    save(next)
+                    const next = { ...vars };
+                    delete next[key];
+                    save(next);
                   }}
                   className="icon-btn-sm"
                 >
@@ -1011,18 +1169,18 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
               size="xs"
               variant="secondary"
               onClick={() => {
-                const key = envKey.trim()
+                const key = envKey.trim();
                 if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) {
                   toast({
-                    level: 'error',
-                    title: 'Tên biến không hợp lệ',
-                    body: 'Ch dùng chữ, số và gạch dưới; bắt đầu bằng chữ hoặc _.',
-                  })
-                  return
+                    level: "error",
+                    title: "Tên biến không hợp lệ",
+                    body: "Ch dùng chữ, số và gạch dưới; bắt đầu bằng chữ hoặc _.",
+                  });
+                  return;
                 }
-                save({ ...vars, [key]: envValue })
-                setEnvKey('')
-                setEnvValue('')
+                save({ ...vars, [key]: envValue });
+                setEnvKey("");
+                setEnvValue("");
               }}
             >
               <Plus size={12} />
@@ -1031,30 +1189,30 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
           </div>
         </Group>
       </>
-    )
+    );
   }
 
-  if (section === 'voice') {
+  if (section === "voice") {
     const supported =
-      typeof window !== 'undefined' &&
-      ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)
+      typeof window !== "undefined" &&
+      ("SpeechRecognition" in window || "webkitSpeechRecognition" in window);
     return (
       <Group
         title="Voice"
-        description={`Nhận diện giọng nói trong trình duyệt: ${supported ? 'khả dụng' : 'không khả dụng'}.`}
+        description={`Nhận diện giọng nói trong trình duyệt: ${supported ? "khả dụng" : "không khả dụng"}.`}
       >
         <p className="px-4 py-4 text-[12.5px] leading-relaxed text-[var(--text-muted)]">
           {supported
-            ? 'Trình duyệt hỗ trợ SpeechRecognition. NEXUS không bật tính năng này theo mặc định để giữ chế độ local-first.'
-            : 'Môi trường Electron/offline này không cung cấp SpeechRecognition. Không hiển thị tuỳ chọn giả.'}
+            ? "Trình duyệt hỗ trợ SpeechRecognition. NEXUS không bật tính năng này theo mặc định để giữ chế độ local-first."
+            : "Môi trường Electron/offline này không cung cấp SpeechRecognition. Không hiển thị tuỳ chọn giả."}
         </p>
       </Group>
-    )
+    );
   }
 
-  if (section === 'automation') return <AutomationPanel />
+  if (section === "automation") return <AutomationPanel />;
 
-  if (section === 'browser') {
+  if (section === "browser") {
     const run = (
       input: Record<string, unknown>,
       onDone: (result: Record<string, unknown>) => void,
@@ -1062,12 +1220,16 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
       void api.browser
         .call(input)
         .then((result) => {
-          onDone(result as Record<string, unknown>)
+          onDone(result as Record<string, unknown>);
         })
         .catch((error: Error) =>
-          toast({ level: 'error', title: 'Browser automation lỗi', body: error.message }),
-        )
-    }
+          toast({
+            level: "error",
+            title: "Browser automation lỗi",
+            body: error.message,
+          }),
+        );
+    };
     return (
       <>
         <Group
@@ -1086,17 +1248,17 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
                 size="xs"
                 variant="secondary"
                 onClick={() =>
-                  run({ method: 'open', url: browserUrl }, (result) => {
-                    const id = String(result['id'] ?? '')
-                    setBrowserSession(id)
+                  run({ method: "open", url: browserUrl }, (result) => {
+                    const id = String(result["id"] ?? "");
+                    setBrowserSession(id);
                     setBrowserText(
-                      `${String(result['title'] ?? '')}\n${String(result['url'] ?? '')}`,
-                    )
+                      `${String(result["title"] ?? "")}\n${String(result["url"] ?? "")}`,
+                    );
                     toast({
-                      level: 'success',
-                      title: 'Đã mở trang',
-                      body: String(result['url'] ?? ''),
-                    })
+                      level: "success",
+                      title: "Đã mở trang",
+                      body: String(result["url"] ?? ""),
+                    });
                   })
                 }
               >
@@ -1121,11 +1283,14 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
                     onClick={() =>
                       run(
                         {
-                          method: 'read',
+                          method: "read",
                           sessionId: browserSession,
-                          ...(browserSelector !== '' ? { selector: browserSelector } : {}),
+                          ...(browserSelector !== ""
+                            ? { selector: browserSelector }
+                            : {}),
                         },
-                        (result) => setBrowserText(String(result['text'] ?? '')),
+                        (result) =>
+                          setBrowserText(String(result["text"] ?? "")),
                       )
                     }
                   >
@@ -1137,12 +1302,14 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
                     size="xs"
                     variant="ghost"
                     onClick={() =>
-                      run({ method: 'screenshot', sessionId: browserSession }, (result) =>
-                        toast({
-                          level: 'success',
-                          title: 'Đã chụp ảnh',
-                          body: String(result['path'] ?? ''),
-                        }),
+                      run(
+                        { method: "screenshot", sessionId: browserSession },
+                        (result) =>
+                          toast({
+                            level: "success",
+                            title: "Đã chụp ảnh",
+                            body: String(result["path"] ?? ""),
+                          }),
                       )
                     }
                   >
@@ -1152,10 +1319,13 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
                     size="xs"
                     variant="ghost"
                     onClick={() =>
-                      run({ method: 'close', sessionId: browserSession }, () => {
-                        setBrowserSession('')
-                        setBrowserText('')
-                      })
+                      run(
+                        { method: "close", sessionId: browserSession },
+                        () => {
+                          setBrowserSession("");
+                          setBrowserText("");
+                        },
+                      )
                     }
                   >
                     Đóng
@@ -1171,71 +1341,86 @@ export function SettingsExtras({ section }: { section: string }): React.JSX.Elem
           </div>
         </Group>
       </>
-    )
+    );
   }
 
-  if (section === 'computerUse' || section === 'cloud') {
-    const messages: Record<string, string> = {
-      computerUse:
-        'Computer use có sẵn trong Hermes Agent (công cụ computer_use), không nằm trong runtime desktop NEXUS. Không tạo toggle giả.',
-      cloud:
-        'Cloud tasks, tài khoản và đồng bộ cần backend OpenAI/Codex. NEXUS là bản local-first nên không có các mục này.',
-    }
+  if (section === "computerUse") {
+    const enabled = settings["computerUse.enabled"] === true;
     return (
-      <Group title={section === 'cloud' ? 'Cloud' : 'Computer use'}>
-        <p className="px-4 py-4 text-[12.5px] leading-relaxed text-[var(--text-muted)]">
-          {messages[section]}
+      <Group
+        title="Computer use"
+        description="Cho phép agent dùng lệnh hệ thống để chụp màn hình/điều khiển máy (xdotool, gnome-screenshot)."
+      >
+        <div className="flex items-center justify-between gap-3 px-4 py-3">
+          <div className="min-w-0 text-[13px] text-[var(--text)]">
+            Bật computer use
+          </div>
+          <Switch
+            checked={enabled}
+            ariaLabel="Bật computer use"
+            onCheckedChange={(value: boolean) =>
+              setSetting("computerUse.enabled", value)
+            }
+          />
+        </div>
+        <p className="px-4 pb-4 text-[12px] leading-relaxed text-[var(--text-muted)]">
+          Khi bật, agent có thể chạy lệnh shell để chụp màn hình và điều khiển
+          chuột/bàn phím (cần cài xdotool). Tắt để chặn.
         </p>
       </Group>
-    )
+    );
   }
 
-  if (section === 'miniPets') {
-    const enabled = settings['appearance.pet'] === true
-    const selectedId = String(settings['appearance.pet.id'] ?? DEFAULT_PET_ID)
+  if (section === "miniPets") {
+    const enabled = settings["appearance.pet"] !== false;
+    const selectedId = String(settings["appearance.pet.id"] ?? DEFAULT_PET_ID);
     return (
       <Group
         title="Mini & Pets"
         description="Bạn đồng hành góc phải màn hình — đổi mood theo agent (chạy/chờ duyệt/lỗi/xong)."
       >
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0 text-[13px] text-[var(--text)]">Hiện bạn đồng hành</div>
+          <div className="min-w-0 text-[13px] text-[var(--text)]">
+            Hiện bạn đồng hành
+          </div>
           <Switch
             checked={enabled}
             ariaLabel="Bật/tắt bạn đồng hành"
             onCheckedChange={(value: boolean) => {
-              setSetting('appearance.pet', value)
+              setSetting("appearance.pet", value);
             }}
           />
         </div>
         {enabled ? (
           <div className="grid grid-cols-2 gap-2 px-4 pb-4 pt-1 min-[520px]:grid-cols-3">
             {MINI_PETS.map((pet) => {
-              const Pet = pet.Component
-              const active = pet.id === selectedId
+              const Pet = pet.Component;
+              const active = pet.id === selectedId;
               return (
                 <button
                   key={pet.id}
                   type="button"
                   aria-pressed={active}
                   title={pet.description}
-                  onClick={() => setSetting('appearance.pet.id', pet.id)}
+                  onClick={() => setSetting("appearance.pet.id", pet.id)}
                   className={`flex flex-col items-center gap-1.5 rounded-[var(--radius)] border px-2 py-3 transition-colors ${
                     active
-                      ? 'border-[var(--accent)] bg-[var(--bg-hover)]'
-                      : 'border-[var(--border)] hover:bg-[var(--bg-hover)]'
+                      ? "border-[var(--accent)] bg-[var(--bg-hover)]"
+                      : "border-[var(--border)] hover:bg-[var(--bg-hover)]"
                   }`}
                 >
                   <Pet state="idle" size={44} />
-                  <span className="text-[11.5px] font-medium text-[var(--text)]">{pet.name}</span>
+                  <span className="text-[11.5px] font-medium text-[var(--text)]">
+                    {pet.name}
+                  </span>
                 </button>
-              )
+              );
             })}
           </div>
         ) : null}
       </Group>
-    )
+    );
   }
 
-  return null
+  return null;
 }

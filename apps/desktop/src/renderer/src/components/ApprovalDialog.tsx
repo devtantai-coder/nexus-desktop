@@ -1,36 +1,43 @@
-import type React from 'react'
-import { useState } from 'react'
-import { ShieldAlert, Terminal } from 'lucide-react'
-import { api, useAppStore, useT } from '../kernel'
-import { Badge, Button, Dialog } from './ui'
+import type React from "react";
+import { useState } from "react";
+import { ShieldAlert, Terminal } from "lucide-react";
+import { api, useAppStore, useT } from "../kernel";
+import { Badge, Button, Dialog } from "./ui";
 
 export function ApprovalDialog(): React.JSX.Element {
-  const t = useT()
-  const approvals = useAppStore((state) => state.approvals)
-  const removeApproval = useAppStore((state) => state.removeApproval)
-  const toast = useAppStore((state) => state.toast)
-  const [busy, setBusy] = useState(false)
+  const t = useT();
+  const approvals = useAppStore((state) => state.approvals);
+  const removeApproval = useAppStore((state) => state.removeApproval);
+  const toast = useAppStore((state) => state.toast);
+  const [busy, setBusy] = useState(false);
 
-  const approval = approvals[0]
+  const approval = approvals[0];
 
-  const resolve = async (approved: boolean, alwaysAllow = false): Promise<void> => {
-    if (!approval) return
-    setBusy(true)
+  const resolve = async (
+    approved: boolean,
+    alwaysAllow = false,
+  ): Promise<void> => {
+    if (!approval) return;
+    setBusy(true);
     try {
-      await api.agent.approve(approval.id, approved, alwaysAllow)
-      removeApproval(approval.id)
+      await api.agent.approve(approval.id, approved, alwaysAllow);
+      removeApproval(approval.id);
     } catch (error) {
-      toast({ level: 'error', title: 'Không phản hồi được', body: (error as Error).message })
+      toast({
+        level: "error",
+        title: "Không phản hồi được",
+        body: (error as Error).message,
+      });
     } finally {
-      setBusy(false)
+      setBusy(false);
     }
-  }
+  };
 
   return (
     <Dialog
       open={Boolean(approval)}
       onOpenChange={(open) => {
-        if (!open) void resolve(false)
+        if (!open) void resolve(false);
       }}
       title="Agent yêu cầu phê duyệt"
       description={approval ? approval.reason : undefined}
@@ -38,14 +45,26 @@ export function ApprovalDialog(): React.JSX.Element {
       footer={
         approval ? (
           <>
-            <Button variant="ghost" onClick={() => void resolve(false)} loading={busy}>
-              {t('action.reject')}
+            <Button
+              variant="ghost"
+              onClick={() => void resolve(false)}
+              loading={busy}
+            >
+              {t("action.reject")}
             </Button>
-            <Button variant="secondary" onClick={() => void resolve(true, true)} loading={busy}>
-              {t('action.alwaysAllow')}
+            <Button
+              variant="secondary"
+              onClick={() => void resolve(true, true)}
+              loading={busy}
+            >
+              {t("action.alwaysAllow")}
             </Button>
-            <Button variant="primary" onClick={() => void resolve(true)} loading={busy}>
-              {t('action.allowOnce')}
+            <Button
+              variant="primary"
+              onClick={() => void resolve(true)}
+              loading={busy}
+            >
+              {t("action.allowOnce")}
             </Button>
           </>
         ) : null
@@ -57,13 +76,15 @@ export function ApprovalDialog(): React.JSX.Element {
             <ShieldAlert
               size={16}
               className={
-                approval.risk === 'destructive' || approval.risk === 'exec'
-                  ? 'text-[var(--warning)]'
-                  : 'text-[var(--info)]'
+                approval.risk === "destructive" || approval.risk === "exec"
+                  ? "text-[var(--warning)]"
+                  : "text-[var(--info)]"
               }
             />
             <span className="font-mono text-[13.5px]">{approval.toolName}</span>
-            <Badge tone={approval.risk === 'destructive' ? 'danger' : 'warning'}>
+            <Badge
+              tone={approval.risk === "destructive" ? "danger" : "warning"}
+            >
               {approval.risk}
             </Badge>
           </div>
@@ -106,5 +127,5 @@ export function ApprovalDialog(): React.JSX.Element {
         </div>
       ) : null}
     </Dialog>
-  )
+  );
 }

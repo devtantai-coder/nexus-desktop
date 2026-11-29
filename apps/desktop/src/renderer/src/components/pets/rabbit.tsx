@@ -1,10 +1,10 @@
-import type React from 'react'
-import { Eyes, Mouth, PetSvg } from './face'
-import type { PetProps } from './types'
+import type React from "react";
+import { Eyes, Mouth, PetSvg } from "./face";
+import type { PetProps } from "./types";
 
 export function RabbitPet({ state, size }: PetProps): React.JSX.Element {
   return (
-    <PetSvg state={state} size={size} style={{ color: '#4a5568' }}>
+    <PetSvg state={state} size={size} style={{ color: "#4a5568" }}>
       <rect
         x="19"
         y="2"
@@ -41,5 +41,5 @@ export function RabbitPet({ state, size }: PetProps): React.JSX.Element {
       <circle cx="32" cy="43" r="1.4" fill="#ff8fa3" />
       <Mouth mood={state} cy={47} cx={32} />
     </PetSvg>
-  )
+  );
 }

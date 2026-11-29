@@ -1,5 +1,5 @@
-import type React from 'react'
-import type { PetMood, PetProps } from './types'
+import type React from "react";
+import type { PetMood, PetProps } from "./types";
 
 /** Primitives dùng chung: mắt theo mood, miệng theo mood. */
 
@@ -8,19 +8,19 @@ export function Eyes({
   cy,
   spacing,
   cx = 32,
-  look = 'center',
+  look = "center",
 }: {
-  mood: PetMood
-  cy: number
-  spacing: number
-  cx?: number
-  look?: 'center' | 'up'
+  mood: PetMood;
+  cy: number;
+  spacing: number;
+  cx?: number;
+  look?: "center" | "up";
 }): React.JSX.Element {
-  const left = cx - spacing
-  const right = cx + spacing
-  const pupilDy = look === 'up' ? -1.6 : 0
+  const left = cx - spacing;
+  const right = cx + spacing;
+  const pupilDy = look === "up" ? -1.6 : 0;
   switch (mood) {
-    case 'success':
+    case "success":
       return (
         <>
           <path
@@ -38,8 +38,8 @@ export function Eyes({
             strokeLinecap="round"
           />
         </>
-      )
-    case 'error':
+      );
+    case "error":
       return (
         <>
           <path
@@ -55,23 +55,37 @@ export function Eyes({
             strokeLinecap="round"
           />
         </>
-      )
-    case 'waiting':
+      );
+    case "waiting":
       return (
         <>
-          <circle cx={left} cy={cy} r="2.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
-          <circle cx={right} cy={cy} r="2.6" fill="none" stroke="currentColor" strokeWidth="1.5" />
+          <circle
+            cx={left}
+            cy={cy}
+            r="2.6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
+          <circle
+            cx={right}
+            cy={cy}
+            r="2.6"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+          />
           <circle cx={left} cy={cy} r="0.9" fill="currentColor" />
           <circle cx={right} cy={cy} r="0.9" fill="currentColor" />
         </>
-      )
+      );
     default:
       return (
         <>
           <circle cx={left} cy={cy + pupilDy} r="1.7" fill="currentColor" />
           <circle cx={right} cy={cy + pupilDy} r="1.7" fill="currentColor" />
         </>
-      )
+      );
   }
 }
 
@@ -81,13 +95,13 @@ export function Mouth({
   cx = 32,
   width = 7,
 }: {
-  mood: PetMood
-  cy: number
-  cx?: number
-  width?: number
+  mood: PetMood;
+  cy: number;
+  cx?: number;
+  width?: number;
 }): React.JSX.Element {
   switch (mood) {
-    case 'success':
+    case "success":
       return (
         <path
           d={`M ${cx - width} ${cy - 1.5} q ${width} ${width + 2.5} ${width * 2} 0`}
@@ -96,8 +110,8 @@ export function Mouth({
           fill="none"
           strokeLinecap="round"
         />
-      )
-    case 'error':
+      );
+    case "error":
       return (
         <path
           d={`M ${cx - width} ${cy + 1.5} q ${width / 2} -3 ${width} 0 t ${width} 0`}
@@ -106,8 +120,8 @@ export function Mouth({
           fill="none"
           strokeLinecap="round"
         />
-      )
-    case 'waiting':
+      );
+    case "waiting":
       return (
         <ellipse
           cx={cx}
@@ -118,8 +132,8 @@ export function Mouth({
           strokeWidth="1.4"
           fill="none"
         />
-      )
-    case 'thinking':
+      );
+    case "thinking":
       return (
         <line
           x1={cx - width}
@@ -130,7 +144,7 @@ export function Mouth({
           strokeWidth="1.5"
           strokeLinecap="round"
         />
-      )
+      );
     default:
       return (
         <path
@@ -140,7 +154,7 @@ export function Mouth({
           fill="none"
           strokeLinecap="round"
         />
-      )
+      );
   }
 }
 
@@ -151,9 +165,9 @@ export function PetSvg({
   style,
   children,
 }: PetProps & {
-  className?: string
-  style?: React.CSSProperties
-  children: React.ReactNode
+  className?: string;
+  style?: React.CSSProperties;
+  children: React.ReactNode;
 }): React.JSX.Element {
   return (
     <svg
@@ -162,10 +176,10 @@ export function PetSvg({
       height={size}
       role="img"
       aria-hidden
-      className={`pet-${state} ${className ?? ''}`}
+      className={`pet-${state} ${className ?? ""}`}
       style={style}
     >
       {children}
     </svg>
-  )
+  );
 }
